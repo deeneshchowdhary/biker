@@ -21,8 +21,13 @@ function applyResults(res) {
   const give = (id) => { if (!d.stickers.includes(id)) { d.stickers.push(id); newStickers.push(id); } };
   let bonus = 0, unlocked = null;
   if (res.stickerFound) give(`${w.id}-hidden`);
-  if (res.mode === 'race') {
+  if (res.mode === 'race' || res.mode === 'kart') {
     bonus = [25, 18, 12, 8, 6, 5][res.place - 1] ?? 5;
+    if (res.mode === 'kart') {
+      give('kart');
+      if (res.place === 1) give('kartwin');
+      if (res.itemHits >= 5) give('itemhit5');
+    }
     give(`${w.id}-finish`);
     if (res.place <= 3) {
       give(`${w.id}-podium`);
@@ -125,6 +130,7 @@ const app = {
     this.race.onPause = () => this.pause();
     this.last = { mode, worldIndex };
     document.body.classList.toggle('auto-go', this.race.cfg.autoGo);
+    document.body.classList.toggle('kart', this.race.cfg.kart);
     menus.hideAll();
     hud.show();
     audio.musicStart(world);
@@ -167,21 +173,26 @@ const app = {
   openGarage() {
     this.state = 'garage';
     menus.preview = null;
-    showroom.setLook(lookFromSave(save.data));
+    showroom.setLook(this.garageLook());
     menus.renderGarage();
     menus.show('garage');
   },
 
   lookChanged() {
-    if (this.state === 'garage') showroom.setLook(lookFromSave(save.data));
+    if (this.state === 'garage') showroom.setLook(this.garageLook());
+  },
+
+  // The garage shows a kart on the turntable while the kart tab is open.
+  garageLook(preview = {}) {
+    return lookFromSave(save.data, { vehicle: menus.tab === 'kart' ? 'kart' : 'bike', ...preview });
   },
 
   previewLook(kind, id) {
-    showroom.setLook(lookFromSave(save.data, { [kind]: id }));
+    showroom.setLook(this.garageLook({ [kind]: id }));
   },
 
-  bikeThumb(id) {
-    return showroom.thumbnail(stage.renderer, lookFromSave(save.data, { bike: id }));
+  rideThumb(kind, id) {
+    return showroom.thumbnail(stage.renderer, lookFromSave(save.data, { [kind]: id, vehicle: kind }));
   },
 };
 

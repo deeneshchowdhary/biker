@@ -110,6 +110,24 @@ button { font-family: inherit; color: inherit; border: none; background: none; c
 .pips i { width: 16px; height: 8px; border-radius: 4px; background: rgba(0, 0, 0, 0.2); }
 .pips i.on { background: #ff7a00; }
 
+/* Kart Party item button: grey gift when empty, wobbles while the roulette spins, rainbow ring when ready. */
+.itembtn { display: none; width: 112px; height: 112px; border-radius: 50%; padding: 0; background: rgba(255, 255, 255, 0.78); }
+.itembtn .item-ico {
+  width: 88px; height: 88px; border-radius: 50%; background: #fff; display: grid; place-items: center; font-size: 54px; line-height: 1;
+}
+.itembtn[data-state="empty"] .item-ico { filter: grayscale(1); opacity: 0.45; background: transparent; }
+.itembtn[data-state="rolling"] { background: conic-gradient(#ff3b30, #ff9500, #ffd60a, #34c759, #2f7cf6, #af52de, #ff3b30); }
+.itembtn[data-state="rolling"] .item-ico { animation: roll 0.18s linear infinite; }
+.itembtn[data-state="ready"] {
+  background: conic-gradient(#ff3b30, #ff9500, #ffd60a, #34c759, #2f7cf6, #af52de, #ff3b30);
+  animation: glow 0.6s ease-in-out infinite alternate;
+}
+.itembtn[data-state="ready"] .item-ico { animation: pop-in 0.4s ease-out; }
+@keyframes roll { 50% { transform: scale(0.85) rotate(-10deg); } }
+body.kart .itembtn { display: grid; }
+body.kart .bonk-pad { display: none; }
+body:not(.auto-go) .itembtn.for-auto, body.auto-go .itembtn.for-go { display: none; }
+
 body.tilt .wheel { visibility: hidden; }
 body.no-bonk .bonk-pad { display: none; }
 body:not(.auto-go) .bonk-pad.for-auto, body.auto-go .bonk-pad.for-go { display: none; }
@@ -153,7 +171,12 @@ h2 { margin: 0; font-size: 34px; font-weight: 900; color: #fff; text-shadow: 0 3
 .mini-logo span { text-shadow: 0 4px 0 var(--pink), 0 7px 0 rgba(0, 0, 0, 0.12); }
 .mini-logo span:last-child { color: var(--yellow); text-shadow: 0 4px 0 var(--blue), 0 7px 0 rgba(0, 0, 0, 0.12); }
 
-.tiles { flex: 1; display: grid; grid-template-columns: 1.25fr 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 18px; min-height: 0; }
+.tiles {
+  flex: 1; display: grid; grid-template-columns: 1.15fr 1fr 1.1fr 0.85fr; grid-template-rows: 1fr 1fr; gap: 18px; min-height: 0;
+  grid-template-areas: "sunday race kart garage" "sunday battle kart stickers";
+}
+.tile.sunday { grid-area: sunday; } .tile.race { grid-area: race; } .tile.kart { grid-area: kart; }
+.tile.battle { grid-area: battle; } .tile.garage { grid-area: garage; } .tile.stickers { grid-area: stickers; }
 .tile {
   position: relative; overflow: hidden; isolation: isolate;
   border-radius: 34px; border: 5px solid rgba(255, 255, 255, 0.7);
@@ -173,6 +196,7 @@ h2 { margin: 0; font-size: 34px; font-weight: 900; color: #fff; text-shadow: 0 3
 .tile:nth-child(3) .ico { animation-delay: -1s; }
 .tile:nth-child(4) .ico { animation-delay: -1.5s; }
 .tile:nth-child(5) .ico { animation-delay: -2s; }
+.tile:nth-child(6) .ico { animation-delay: -2.4s; }
 @keyframes bob { 50% { transform: translateY(-9px) rotate(-5deg) scale(1.04); } }
 .tile .lbl { font-size: clamp(22px, 3.6vh, 32px); background: rgba(20, 10, 50, 0.28); padding: 6px 20px; border-radius: 999px; }
 .tile .tag {
@@ -181,7 +205,6 @@ h2 { margin: 0; font-size: 34px; font-weight: 900; color: #fff; text-shadow: 0 3
 }
 
 /* Sunday Ride: sunny sky, sun and rolling hills */
-.tile.sunday { grid-row: span 2; }
 .tile.sunday .ico { font-size: clamp(80px, 18vh, 150px); }
 .tile.sunday .lbl { background: rgba(30, 110, 40, 0.45); }
 .sunday .deco {
@@ -204,6 +227,26 @@ h2 { margin: 0; font-size: 34px; font-weight: 900; color: #fff; text-shadow: 0 3
   content: ''; position: absolute; left: -10%; right: -10%; bottom: 14%; height: 38px; transform: rotate(-6deg);
   background: repeating-conic-gradient(#1d1d2b 0 25%, #fff 0 50%) 0 0 / 19px 19px;
   box-shadow: 0 4px 0 rgba(0, 0, 0, 0.18);
+}
+/* Kart Party: sunset racetrack with a chequered band and floating gift boxes */
+.tile.kart .ico { font-size: clamp(80px, 18vh, 150px); }
+.tile.kart .lbl { background: rgba(140, 30, 10, 0.4); }
+.tile.kart .tag { background: #fff36b; }
+.kart .deco {
+  background:
+    radial-gradient(circle at 20% 22%, #fff 0 4%, transparent 4.5%),
+    radial-gradient(circle at 82% 30%, #fff 0 3%, transparent 3.5%),
+    repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.14) 0 10px, transparent 10px 50px),
+    linear-gradient(#ffb03a, #ff5a3c 70%, #d93a7a);
+}
+.kart .deco::after {
+  content: ''; position: absolute; left: -10%; right: -10%; bottom: 10%; height: 34px; transform: rotate(4deg);
+  background: repeating-conic-gradient(#1d1d2b 0 25%, #fff 0 50%) 0 0 / 17px 17px;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.18);
+}
+.kart .deco::before {
+  content: '🎁 🎁'; position: absolute; top: 9%; left: 0; right: 0; text-align: center; font-size: 34px; letter-spacing: 70px; white-space: nowrap;
+  opacity: 0.9; animation: bob 2s ease-in-out infinite;
 }
 /* Bonk Battle: comic starburst */
 .battle .deco {
@@ -231,7 +274,7 @@ h2 { margin: 0; font-size: 34px; font-weight: 900; color: #fff; text-shadow: 0 3
 .gate.holding .fill { width: 100%; transition: width var(--hold, 3s) linear; }
 .gate.danger { background: #ffe1e1; }
 
-.cards { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(2, 1fr); gap: 14px; min-height: 0; padding-bottom: 10px; }
+.cards { flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(2, 1fr); gap: 14px; min-height: 0; padding-bottom: 10px; }
 .card {
   position: relative; flex: 1; overflow: hidden; isolation: isolate; border-radius: 30px; border: 5px solid rgba(255, 255, 255, 0.8);
   display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px; padding: 10px 8px 10px;
@@ -293,7 +336,7 @@ h2 { margin: 0; font-size: 34px; font-weight: 900; color: #fff; text-shadow: 0 3
 .item.preview { border-color: var(--yellow); background: #fff7d1; }
 .item .buy { background: var(--green); color: #fff; padding: 2px 10px; border-radius: 999px; animation: pulse 1s ease-in-out infinite; display: inline-block; }
 
-.sticker-grid { flex: 1; display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: repeat(6, 1fr); gap: 12px; padding-bottom: 6px; }
+.sticker-grid { flex: 1; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(6, 1fr); gap: 12px; padding-bottom: 6px; }
 .sticker {
   border-radius: 24px; background: rgba(255, 255, 255, 0.9); display: grid; place-items: center; min-height: 0;
   font-size: clamp(30px, 6.5vh, 60px); box-shadow: 0 5px 0 rgba(0, 0, 0, 0.12);
@@ -355,5 +398,7 @@ input[type="range"] { width: 240px; accent-color: var(--blue); touch-action: pan
   .speedo-gear { top: 27px; }
   .go { width: 110px; height: 110px; }
   .bonk-half { width: 92px; height: 80px; }
+  .itembtn { width: 98px; height: 98px; }
+  .itembtn .item-ico { width: 76px; height: 76px; font-size: 46px; }
   .cluster { gap: 10px; }
 }

@@ -1,6 +1,6 @@
 // Offline support: cache the game the first time it loads.
 // Bump CACHE (bonk-v2, bonk-v3, ...) on every release so iPads pick up the new version.
-const CACHE = 'bonk-v6';
+const CACHE = 'bonk-v7';
 const FILES = [
   './',
   'index.html',
@@ -8,7 +8,7 @@ const FILES = [
   'css/style.css',
   'js/main.js', 'js/scene.js', 'js/road.js', 'js/player.js', 'js/rivals.js', 'js/obstacles.js',
   'js/input.js', 'js/hud.js', 'js/audio.js', 'js/worlds.js', 'js/save.js', 'js/menus.js',
-  'js/race.js', 'js/models.js', 'js/rewards.js', 'js/util.js',
+  'js/race.js', 'js/models.js', 'js/rewards.js', 'js/util.js', 'js/items.js',
   'assets/icons/icon-180.png', 'assets/icons/icon-192.png', 'assets/icons/icon-512.png',
   'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js',
 ];

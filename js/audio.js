@@ -110,6 +110,34 @@ class AudioEngine {
   land() { this.noise(0.12, { freq: 400, vol: 0.25 }); }
   stomp() { this.tone(70, 0.4, { type: 'sine', slide: 35, vol: 0.4 }); this.noise(0.25, { freq: 300, vol: 0.25 }); }
   boost() { this.noise(0.7, { filter: 'bandpass', freq: 400, slide: 3000, vol: 0.2 }); this.tone(220, 0.6, { type: 'sawtooth', slide: 660, vol: 0.06 }); }
+  // ---- Kart Party
+  gift() { [660, 880, 1100].forEach((f, i) => this.tone(f, 0.08, { type: 'triangle', vol: 0.12, at: i * 0.05 })); }
+  tick() { this.tone(1400 + Math.random() * 400, 0.03, { type: 'square', vol: 0.05 }); }
+  itemReady() { this.tone(784, 0.1, { type: 'triangle', vol: 0.16 }); this.tone(1175, 0.22, { type: 'triangle', vol: 0.16, at: 0.08 }); }
+  zoom() { this.tone(300, 0.35, { type: 'sawtooth', slide: 1400, vol: 0.07 }); this.noise(0.3, { filter: 'bandpass', freq: 800, slide: 3000, vol: 0.12 }); }
+  bubble() { [500, 700, 950].forEach((f, i) => this.tone(f, 0.12, { type: 'sine', slide: f * 1.6, vol: 0.14, at: i * 0.07 })); }
+  splat() { this.noise(0.25, { freq: 500, slide: 150, vol: 0.25 }); this.tone(180, 0.25, { type: 'sine', slide: 70, vol: 0.2 }); }
+  boingThrow() { this.tone(200, 0.3, { type: 'triangle', slide: 600, vol: 0.2, vib: 12 }); }
+
+  // Tyre squeal while drifting (level 0..1).
+  squeal(level) {
+    const c = this.ctx;
+    if (!c) return;
+    if (!this.squealNode) {
+      if (!level) return;
+      const src = c.createBufferSource();
+      src.buffer = this.noiseBuf; src.loop = true;
+      const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2600; f.Q.value = 8;
+      const g = c.createGain(); g.gain.value = 0;
+      src.connect(f); f.connect(g); g.connect(this.sfx);
+      src.start();
+      this.squealNode = { src, f, g };
+    }
+    const t = c.currentTime;
+    this.squealNode.g.gain.setTargetAtTime(level * 0.12, t, 0.05);
+    this.squealNode.f.frequency.setTargetAtTime(2300 + level * 900 + Math.sin(t * 20) * 150, t, 0.05);
+  }
+
   denied() { this.tone(220, 0.15, { type: 'triangle', vol: 0.12 }); this.tone(180, 0.2, { type: 'triangle', vol: 0.12, at: 0.12 }); }
   beep(go) { this.tone(go ? 880 : 440, go ? 0.5 : 0.22, { type: 'square', vol: 0.12 }); }
   fanfare() {
@@ -127,9 +155,10 @@ class AudioEngine {
   }
 
   // ---- engine: a 4-cylinder racing bike that revs through the gears
-  engineStart() {
+  engineStart(kind = 'bike') {
     const c = this.ctx;
     if (!c || this.eng) return;
+    this.engKind = kind;
     const o1 = c.createOscillator(), o2 = c.createOscillator(), o3 = c.createOscillator();
     o1.type = 'sawtooth'; o2.type = 'square'; o3.type = 'sawtooth';
     const g1 = c.createGain(), g2 = c.createGain(), g3 = c.createGain();
@@ -152,7 +181,7 @@ class AudioEngine {
     const t = c.currentTime;
     for (const o of [o1, o2, o3]) o.start(t);
     rasp.start(t);
-    this.eng = { o1, o2, o3, rf, f, g, rasp, gear: 0, rpm: 3000, shift: 0, blip: 0 };
+    this.eng = { o1, o2, o3, rf, f, g, rasp, gear: 0, rpm: 3000, shift: 0, blip: 0, kart: kind === 'kart' };
   }
 
   // A quick throttle blip, e.g. revving on the start line.
@@ -161,7 +190,8 @@ class AudioEngine {
   engineSet(speed, throttle, boost, dt) {
     const e = this.eng;
     if (!e) return;
-    const GEARS = [0, 8, 14, 20, 26, 32, 40, 99];
+    // A kart has a buzzy single-cylinder engine and an automatic clutch: no gear changes.
+    const GEARS = e.kart ? [0, 99, 100] : [0, 8, 14, 20, 26, 32, 40, 99];
     let gear = 0;
     while (gear < GEARS.length - 2 && speed > GEARS[gear + 1]) gear++;
     if (gear > e.gear && throttle) { e.shift = 0.12; this.pop(0.12); }
@@ -171,9 +201,10 @@ class AudioEngine {
     e.blip = Math.max(0, e.blip - dt * 2.5);
     e.shift = Math.max(0, e.shift - dt);
     let target = speed < 1 ? 2400 + e.blip * 7000 : 4500 + inGear * 9000 + (throttle ? 600 : -800) + (boost ? 1200 : 0);
+    if (e.kart) target = speed < 1 ? 2600 + e.blip * 6000 : 4200 + Math.min(1, speed / 40) * 8500 + (throttle ? 500 : -600) + (boost ? 1500 : 0);
     if (e.shift > 0) target -= 3500;
     e.rpm += (target - e.rpm) * Math.min(1, dt * (e.shift > 0 ? 30 : 10));
-    const fire = (e.rpm / 60) * 2; // 4-cylinder, 4-stroke firing frequency
+    const fire = (e.rpm / 60) * (e.kart ? 1.1 : 2); // 4-cylinder, 4-stroke firing frequency (a kart buzzes lower)
     const t = this.ctx.currentTime;
     e.o1.frequency.setTargetAtTime(fire, t, 0.02);
     e.o2.frequency.setTargetAtTime(fire * 0.5, t, 0.02);
@@ -219,6 +250,12 @@ class AudioEngine {
     if (level > 0.6 && Math.random() < 0.012) this.tone(500 + Math.random() * 300, 0.5, { type: 'sine', slide: 900, vol: 0.05 * level, attack: 0.08 });
   }
 
+  squealStop() {
+    if (!this.squealNode) return;
+    this.squealNode.src.stop();
+    this.squealNode = null;
+  }
+
   crowdStop() {
     if (!this.crowdNode) return;
     this.crowdNode.src.stop();
@@ -227,6 +264,7 @@ class AudioEngine {
 
   engineStop() {
     this.crowdStop();
+    this.squealStop();
     const e = this.eng;
     if (!e) return;
     const t = this.ctx.currentTime;
@@ -279,6 +317,7 @@ class AudioEngine {
     this.musicStop();
     if (this.crowdNode) this.crowdNode.g.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
     if (this.eng) this.eng.g.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
+    if (this.squealNode) this.squealNode.g.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
   }
 
   speak(text) {

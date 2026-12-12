@@ -1,11 +1,12 @@
 // Place, timer, coins, stars, bonks, boost pips, speedometer and the progress bar.
 import { audio } from './audio.js';
+import { ITEMS, ITEM_ICONS } from './items.js';
 
 const $ = (id) => document.getElementById(id);
 const SPEEDO_MAX = 320; // km/h at the end of the dial
 const KMH = 6.5; // game speed (m/s) to a racing-feel km/h
-export const PLACE_ICON = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣', '6️⃣'];
-const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th'];
+export const PLACE_ICON = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣'];
+const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'];
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
 
 export function fmtTime(t) {
@@ -23,6 +24,8 @@ export class Hud {
     this.toastEl = $('toast');
     this.pips = [...document.querySelectorAll('#boost-pips i')];
     this.boostBtn = document.querySelector('.ctl.boost');
+    this.itemBtns = [...document.querySelectorAll('.itembtn')];
+    this.itemIcons = this.itemBtns.map((b) => b.querySelector('.item-ico'));
     this.cache = {};
     this.dots = [];
     this.speedo = { root: $('speedo'), fill: $('speedo-fill'), needle: $('speedo-needle'), val: $('speedo-val'), gear: $('speedo-gear') };
@@ -47,7 +50,7 @@ export class Hud {
   start(race) {
     const mode = race.cfg.mode;
     this.cache = {};
-    this.el.place.classList.toggle('hidden', mode !== 'race');
+    this.el.place.classList.toggle('hidden', !race.cfg.ranked);
     this.el.time.classList.toggle('hidden', mode === 'sunday');
     this.el.bonks.classList.toggle('hidden', mode !== 'battle' || !race.cfg.bonking);
     this.el.stars.classList.toggle('hidden', mode === 'battle');
@@ -69,7 +72,7 @@ export class Hud {
 
   update(race) {
     const p = race.player, cfg = race.cfg;
-    if (cfg.mode === 'race') {
+    if (cfg.ranked) {
       const place = race.currentPlace();
       this.set('place', `${PLACE_ICON[place - 1]} ${ORD[place - 1]}`);
     }
@@ -92,12 +95,28 @@ export class Hud {
     if (this.cache.gear !== gear) { this.cache.gear = gear; this.speedo.gear.textContent = gear; }
     const L = race.track.length;
     race.racers.forEach((r, i) => { this.dots[i].style.left = `${Math.min(100, Math.max(0, (r.d / L) * 100))}%`; });
+    if (cfg.kart) this.updateItem(p, race.clock);
     const m = Math.round(p.boostMeter * 30);
     if (this.cache.boost !== m) {
       this.cache.boost = m;
       this.pips.forEach((el, i) => el.classList.toggle('on', p.boostMeter >= (i + 1) / 3 - 0.001));
       this.boostBtn.classList.toggle('ready', p.boostMeter >= 0.33);
     }
+  }
+
+  // The item button: a spinning roulette after a gift box, then the item itself.
+  updateItem(p, clock) {
+    let icon = '🎁', state = 'empty';
+    if (p.rolling > 0) {
+      const k = Math.floor(clock * 14);
+      icon = ITEM_ICONS[k % ITEM_ICONS.length];
+      state = 'rolling';
+      if (k !== this.lastRollTick) { this.lastRollTick = k; audio.tick(); }
+    } else if (p.item) { icon = ITEMS[p.item].icon; state = 'ready'; }
+    if (this.cache.item === icon + state) return;
+    this.cache.item = icon + state;
+    this.itemIcons.forEach((el) => { el.textContent = icon; });
+    this.itemBtns.forEach((b) => { b.dataset.state = state; });
   }
 
   countdown(text) {

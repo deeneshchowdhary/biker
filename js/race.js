@@ -4,6 +4,7 @@ import { Track } from './road.js';
 import { Obstacles } from './obstacles.js';
 import { Player } from './player.js';
 import { Rival } from './rivals.js';
+import { Items, ITEMS } from './items.js';
 import { audio } from './audio.js';
 import { ROAD_W as W, mulberry32, clamp } from './util.js';
 
@@ -12,6 +13,7 @@ const RIVAL_COLORS = [0x2f7cf6, 0x34c759, 0xff9500, 0x9b59ff, 0xff6fb5, 0x1fc8c8
 const RIVAL_HELMETS = [0xffd60a, 0xf5f5f5, 0xff70a6, 0x2ecc71, 0x3a86ff, 0xff9500];
 const NOODLES = [0x3cf07a, 0x4fd6ff, 0xffe14d, 0xb47bff, 0xff8a3c, 0xff5fa2];
 const RIVAL_BIKES = ['superbike', 'gp', 'hyper', 'classic', 'motocross', 'superbike'];
+const RIVAL_KARTS = ['bubble', 'monster', 'rocket', 'zoomer', 'bubble', 'monster', 'rocket'];
 const DIFF = {
   easy: { rival: 27, top: 31.5, aggro: 0.2, bonkGap: 8, avoid: 0.6 },
   normal: { rival: 30, top: 34.5, aggro: 0.4, bonkGap: 5, avoid: 0.8 },
@@ -21,24 +23,26 @@ const PLACE_WORDS = ['Hooray! You came first!', 'Great riding! Second place!', '
 
 export function makeCfg(mode, s) {
   const D = DIFF[s.difficulty] || DIFF.easy;
-  const sunday = mode === 'sunday', battle = mode === 'battle';
+  const sunday = mode === 'sunday', battle = mode === 'battle', kart = mode === 'kart';
   return {
     mode,
+    kart,
+    ranked: mode === 'race' || kart,
     difficulty: s.difficulty,
-    length: sunday ? 3000 : battle ? 6000 : 5000,
+    length: sunday ? 3000 : battle ? 6000 : kart ? 7000 : 5000,
     timeLimit: battle ? 90 : 0,
     maxSpeed: sunday ? 24 : 34,
     autoGo: sunday || s.autoGo,
     assist: sunday || s.assist,
     assistStrength: sunday ? 1.0 : 0.5,
-    rivals: sunday ? 2 : 5,
+    rivals: sunday ? 2 : kart ? 7 : 5,
     friendly: sunday,
     rivalSpeed: D.rival,
     rivalTop: D.top,
     band: 150,
     pack: battle,
-    bonking: s.bonking,
-    rivalBonk: s.bonking && !sunday,
+    bonking: s.bonking && !kart,
+    rivalBonk: s.bonking && !sunday && !kart,
     aggro: battle ? Math.min(1, D.aggro * 2.2) : D.aggro,
     bonkGap: battle ? D.bonkGap * 0.6 : D.bonkGap,
     avoid: D.avoid,
@@ -54,7 +58,8 @@ export class Race {
     this.worldIndex = worldIndex;
     this.cfg = makeCfg(mode, settings);
     stage.setWorld(world);
-    this.track = new Track(world, this.cfg.length, 1000 + worldIndex * 77);
+    // Scenic worlds stretch every road out so there is more to look at.
+    this.track = new Track(world, Math.round(this.cfg.length * (world.lengthScale ?? 1)), 1000 + worldIndex * 77 + (this.cfg.kart ? 5 : 0));
     stage.scene.add(this.track.group);
     const rng = mulberry32((Math.random() * 1e9) | 0);
     this.obs = new Obstacles(this.track, world, mode, rng, { difficulty: settings.difficulty, sticker });
@@ -63,19 +68,22 @@ export class Race {
     };
     stage.scene.add(this.obs.group);
 
-    this.player = new Player({ ...look, noodle: 0xff5fa2 });
+    const vehicle = this.cfg.kart ? 'kart' : 'bike';
+    this.player = new Player({ ...look, vehicle, noodle: 0xff5fa2 });
     const colors = RIVAL_COLORS.filter((c) => c !== look.color);
     this.rivals = [];
     for (let i = 0; i < this.cfg.rivals; i++) {
       const r = new Rival({
-        bike: RIVAL_BIKES[i % RIVAL_BIKES.length], color: colors[i % colors.length], helmet: RIVAL_HELMETS[i % RIVAL_HELMETS.length],
+        vehicle, kart: RIVAL_KARTS[i % RIVAL_KARTS.length], bike: RIVAL_BIKES[i % RIVAL_BIKES.length], color: colors[i % colors.length], helmet: RIVAL_HELMETS[i % RIVAL_HELMETS.length],
         jersey: colors[(i + 3) % colors.length], noodle: NOODLES[i % NOODLES.length], pet: 'none',
       }, 0.95 + rng() * 0.09, rng);
       if (this.cfg.friendly) { r.d = -3 - i * 3; r.x = i % 2 ? 0.55 : -0.55; }
-      else { r.d = 6 + Math.floor(i / 2) * 6; r.x = i % 2 ? 0.5 : -0.5; if (i === 4) r.x = 0; }
+      else { r.d = 6 + Math.floor(i / 2) * 6; r.x = i % 2 ? 0.5 : -0.5; if (i === 4 && !this.cfg.kart) r.x = 0; }
       this.rivals.push(r);
     }
     this.racers = [this.player, ...this.rivals];
+    this.items = this.cfg.kart ? new Items(this, rng) : null;
+    if (this.items) stage.scene.add(this.items.group);
     for (const r of this.racers) {
       r.bike.beam.visible = !!world.night;
       stage.scene.add(r.root);
@@ -87,7 +95,7 @@ export class Race {
     this.lastCount = 4;
     this.time = 0;
     this.clock = 0;
-    this.coins = 0; this.stars = 0; this.bonks = 0; this.stickerFound = false;
+    this.coins = 0; this.stars = 0; this.bonks = 0; this.itemHits = 0; this.stickerFound = false;
     this.finishCount = 0;
     this.endT = 0;
     this.lastPlayerBonked = -99;
@@ -117,7 +125,7 @@ export class Race {
           this.hud.countdown(String(n));
           audio.beep(false);
           audio.speak(['One', 'Two', 'Three'][n - 1]);
-          audio.engineStart();
+          audio.engineStart(this.cfg.kart ? 'kart' : 'bike');
           audio.engineBlip();
         } else { this.state = 'racing'; this.hud.countdown('GO!'); audio.beep(true); audio.speak('Go!'); audio.engineBlip(); }
       }
@@ -125,6 +133,9 @@ export class Race {
       this.time += dt;
       if (inp.pressed('boost')) { if (P.tryBoost()) { audio.boost(); this.hud.toast('⚡'); } else audio.denied(); }
       if (cfg.bonking && (inp.pressed('bonkL') || inp.pressed('bonkR'))) this.playerBonk(inp.pressed('bonkL') ? -1 : 1);
+      if (this.items && (inp.pressed('item') || inp.pressed('bonkL') || inp.pressed('bonkR'))) {
+        if (!this.items.use(P) && !P.rolling) audio.denied();
+      }
       if (cfg.mode !== 'sunday') P.boostMeter = Math.min(1, P.boostMeter + dt * 0.025);
       if (cfg.timeLimit && this.time >= cfg.timeLimit) this.endSession();
     }
@@ -138,11 +149,13 @@ export class Race {
       this.checkFinish();
     }
     this.obs.update(dt, this.clock, P.d);
+    if (this.items) { this.items.update(dt, this.clock, P.d); this.kartFx(dt); }
     for (const r of this.racers) r.updateModel(this.track, dt);
     this.exhaustSmoke(dt);
     audio.crowd(this.track.animateCrowds(this.clock, P.d));
     this.passBys();
     this.stage.confetti.update(dt);
+    this.stage.sparks.update(dt);
     this.stage.smoke.update(dt);
     this.updateCamera(dt);
     this.hud.update(this);
@@ -186,6 +199,7 @@ export class Race {
     r.d += r.speed * dt;
     r.puddle = null;
     this.obs.collide(r, this);
+    if (this.items) this.items.collide(r, dt);
     if (r.puddle !== r.prevPuddle) {
       if (r.puddle) {
         r.slipDir = Math.random() < 0.5 ? -1 : 1;
@@ -197,10 +211,16 @@ export class Race {
       r.prevPuddle = r.puddle;
     }
     const ev = r.vertical(dt);
+    // Karts do a spin off every ramp and land with a little boost.
+    if (this.cfg.kart && ev === 'launch') r.trick = 0.7;
+    if (this.cfg.kart && ev === 'land') {
+      r.boostT = Math.max(r.boostT, 0.8);
+      if (r === P) this.hud.toast('🤸 Wheee!');
+    }
     if (r === P) {
       if (ev === 'launch') audio.jump();
       if (ev === 'land') { audio.land(); this.shake = Math.max(this.shake, 0.15); }
-      this.obs.pickups(r, this, this.cfg.reach);
+      this.obs.pickups(r, this, r.magnet > 0 ? 6 : this.cfg.reach);
     }
   }
 
@@ -230,6 +250,78 @@ export class Race {
       audio.speak('You found a sticker!');
       this.hud.toast('🌟 Sticker! 🌟');
       this.burstAt(P, 50, undefined, 7, 1.6);
+    }
+  }
+
+  // ---- Kart Party
+  onGift() { audio.gift(); }
+
+  onItemReady(id) {
+    audio.itemReady();
+    this.hud.toast(ITEMS[id].icon);
+  }
+
+  onPad() {
+    if (this.clock - (this.lastPad || 0) < 0.5) return;
+    this.lastPad = this.clock;
+    audio.zoom();
+    this.hud.toast('⏩');
+  }
+
+  onItemUsed(r, id) {
+    const P = this.player, near = Math.abs(r.d - P.d) < 60;
+    if (r === P) {
+      audio.speak(ITEMS[id].say);
+      if (id === 'rocket') { audio.boost(); this.burstAt(P, 30, [0xff8a00, 0xffe14d, 0xffffff], 5, 0.6); }
+      else if (id === 'rainbow') { audio.star(); audio.boost(); }
+      else if (id === 'shield') audio.bubble();
+      else if (id === 'magnet') audio.star();
+      else if (id === 'honey') audio.splat();
+      else if (id === 'ball') audio.boingThrow();
+    } else if (near) {
+      if (id === 'ball') audio.boingThrow();
+      if (id === 'rocket') audio.boost();
+    }
+  }
+
+  onItemHit(r, kind, by) {
+    const P = this.player;
+    if (r === P) {
+      audio.boing();
+      this.shake = 0.3;
+      this.hud.toast(kind === 'honey' ? '🍯 Sticky!' : '🏀 Boing!');
+    } else if (by === P) {
+      audio.bonk();
+      this.hud.toast(kind === 'honey' ? '🍯 Splat!' : '🎯 Got one!');
+      this.coins += 2;
+      this.itemHits++;
+    } else if (Math.abs(r.d - P.d) < 60) audio.splat();
+  }
+
+  // Drift sparks, mini-turbos and popping shields.
+  kartFx(dt) {
+    const P = this.player;
+    if (P.driftT > 0.15) {
+      const hot = P.driftT > 1.6, ready = P.driftT > 0.7;
+      const colors = hot ? [0xff8a00, 0xffd23f] : ready ? [0x4fc3ff, 0xffffff] : [0xdddddd];
+      this.sparkAcc = (this.sparkAcc || 0) + dt * (ready ? 40 : 16);
+      for (; this.sparkAcc >= 1; this.sparkAcc--) {
+        const side = Math.random() < 0.5 ? -0.62 : 0.62;
+        this.track.pointAt(P.d - 0.7, (P.x * W) + side, _a);
+        _a.y += 0.1;
+        this.stage.sparks.burst(_a, 2, colors, 2);
+      }
+    }
+    audio.squeal(P.driftT > 0.15 ? Math.min(1, P.driftT) : 0);
+    if (P.miniTurbo) {
+      audio.zoom();
+      this.hud.toast(P.miniTurbo === 2 ? '🔥 Super turbo!' : '💨 Turbo!');
+    }
+    for (const r of this.racers) {
+      if (!r.popped) continue;
+      r.popped = false;
+      if (Math.abs(r.d - P.d) < 60) { audio.pop(0.25); this.burstAt(r, 20, [0x9fe3ff, 0xffffff], 4, 1); }
+      if (r === P) this.hud.toast('🛡️ Pop!');
     }
   }
 
@@ -286,13 +378,21 @@ export class Race {
 
   // Gentle shoves so bikes never pass through each other.
   bikeBumps() {
-    const all = this.racers;
+    const all = this.racers, kart = this.cfg.kart;
+    const len = kart ? 2.2 : 1.9, wid = kart ? 1.5 : 0.95;
     for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
       const a = all[i], b = all[j];
-      if (Math.abs(a.d - b.d) > 1.9 || Math.abs(a.jumpY - b.jumpY) > 1) continue;
+      if (Math.abs(a.d - b.d) > len || Math.abs(a.jumpY - b.jumpY) > 1) continue;
       const lat = (a.x - b.x) * W;
-      if (Math.abs(lat) > 0.95) continue;
-      const push = ((0.95 - Math.abs(lat)) / W) * 0.5 * (Math.sign(lat) || 1);
+      if (Math.abs(lat) > wid) continue;
+      // Rainbow power sends anyone you touch spinning.
+      for (const [p, q] of [[a, b], [b, a]]) {
+        if (p.rainbow > 0 && q.rainbow <= 0 && q.bonked(1.1)) {
+          this.burstAt(q, 30, undefined, 5, 1.2);
+          if (p === this.player) { audio.bonk(); this.coins += 2; this.itemHits++; } else if (q === this.player) { audio.boing(); this.shake = 0.3; }
+        }
+      }
+      const push = ((wid - Math.abs(lat)) / W) * 0.5 * (Math.sign(lat) || 1);
       a.x += push; b.x -= push;
       if ((a === this.player || b === this.player) && this.clock - this.lastBump > 0.6) { this.lastBump = this.clock; audio.land(); }
     }
@@ -314,7 +414,7 @@ export class Race {
     const mode = this.cfg.mode;
     audio.fanfare();
     this.burstAt(this.player, 120, undefined, 9, 2);
-    if (mode === 'race') {
+    if (this.cfg.ranked) {
       const place = this.currentPlace();
       this.hud.countdown(['🥇', '🥈', '🥉'][place - 1] || '🏁');
       audio.speak(PLACE_WORDS[Math.min(place, 4) - 1]);
@@ -337,8 +437,8 @@ export class Race {
 
   results() {
     return {
-      mode: this.cfg.mode, worldIndex: this.worldIndex, place: this.cfg.mode === 'race' ? this.currentPlace() : 0,
-      time: this.time, coins: this.coins, stars: this.stars, bonks: this.bonks, stickerFound: this.stickerFound,
+      mode: this.cfg.mode, worldIndex: this.worldIndex, place: this.cfg.ranked ? this.currentPlace() : 0,
+      time: this.time, coins: this.coins, stars: this.stars, bonks: this.bonks, stickerFound: this.stickerFound, itemHits: this.itemHits,
     };
   }
 
@@ -350,7 +450,8 @@ export class Race {
 
   updateCamera(dt) {
     const P = this.player, cam = this.stage.camera;
-    const back = 6.5 + P.speed * 0.04, up = 2.6 + P.speed * 0.02;
+    const low = this.cfg.kart ? 0.75 : 1;
+    const back = 6.5 + P.speed * 0.04, up = (2.6 + P.speed * 0.02) * low;
     this.track.pointAt(P.d - back, P.x * W * 0.8, _a);
     _a.y += up + P.jumpY * 0.6;
     this.track.pointAt(P.d + 10, P.x * W * 0.6, _b);
@@ -371,6 +472,8 @@ export class Race {
 
   dispose() {
     audio.engineStop();
+    audio.squeal(0);
+    if (this.items) this.items.dispose();
     for (const r of this.racers) r.dispose();
     this.track.dispose();
     this.obs.dispose();

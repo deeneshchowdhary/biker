@@ -8,8 +8,9 @@ import { PLACE_ICON, fmtTime } from './hud.js';
 const $ = (id) => document.getElementById(id);
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
 const SCREENS = ['title', 'menu', 'worlds', 'garage', 'stickers', 'settings', 'pause', 'results', 'nap'];
-const MODE_ICON = { sunday: '🌼', race: '🏁', battle: '💥' };
-const TABS = [['bike', '🏍️'], ['color', '🎨'], ['helmet', '⛑️'], ['horn', '📯'], ['pet', '🐶']];
+const MODE_ICON = { sunday: '🌼', race: '🏁', battle: '💥', kart: '🏎️' };
+const MODE_NAME = { sunday: 'Sunday Ride', race: 'Race Day', battle: 'Bonk Battle', kart: 'Kart Party' };
+const TABS = [['bike', '🏍️'], ['kart', '🏎️'], ['color', '🎨'], ['helmet', '⛑️'], ['horn', '📯'], ['pet', '🐶']];
 
 // A button that must be held (a "grown-up gate").
 export function holdButton(el, ms, onDone) {
@@ -70,12 +71,12 @@ export class Menus {
   // ---- world select
   openWorlds(mode) {
     this.mode = mode;
-    $('worlds-title').textContent = `${MODE_ICON[mode]} ${{ sunday: 'Sunday Ride', race: 'Race Day', battle: 'Bonk Battle' }[mode]}`;
+    $('worlds-title').textContent = `${MODE_ICON[mode]} ${MODE_NAME[mode]}`;
     const box = $('world-cards');
     box.innerHTML = '';
     const d = save.data;
     WORLDS.forEach((w, i) => {
-      const locked = mode !== 'sunday' && i >= d.unlocked;
+      const locked = mode !== 'sunday' && i >= d.unlocked && !w.alwaysOpen;
       const card = document.createElement('button');
       card.className = 'card' + (locked ? ' locked' : '');
       card.style.setProperty('--sky', hex(w.sky));
@@ -109,7 +110,8 @@ export class Menus {
     }
     const list = $('garage-items');
     list.innerHTML = '';
-    list.classList.toggle('bikes', this.tab === 'bike');
+    const rides = this.tab === 'bike' || this.tab === 'kart';
+    list.classList.toggle('bikes', rides);
     for (const item of SHOP[this.tab]) {
       const owned = d.owned[this.tab].includes(item.id);
       const equipped = d.equip[this.tab] === item.id;
@@ -117,7 +119,7 @@ export class Menus {
       const b = document.createElement('button');
       b.className = `item${equipped ? ' equipped' : ''}${owned ? ' owned' : ''}${previewing ? ' preview' : ''}${!owned && d.coins < item.price ? ' poor' : ''}`;
       let face;
-      if (this.tab === 'bike') face = `<img class="thumb" alt="" src="${this.app.bikeThumb(item.id)}"><span class="name">${item.name}</span>`;
+      if (rides) face = `<img class="thumb" alt="" src="${this.app.rideThumb(this.tab, item.id)}"><span class="name">${item.name}</span>`;
       else if (item.hex !== undefined) face = `<span class="swatch" style="background:${hex(item.hex)}">${this.tab === 'helmet' ? '⛑️' : ''}</span>`;
       else face = `<span class="emoji">${item.icon}</span>`;
       const price = owned ? (equipped ? '✅' : '') : previewing ? `<span class="buy">🪙 ${item.price} ✔</span>` : `🪙 ${item.price}`;
@@ -239,7 +241,7 @@ export class Menus {
     this.lastRes = res;
     const w = WORLDS[res.worldIndex];
     let medal, title;
-    if (res.mode === 'race') { medal = PLACE_ICON[res.place - 1]; title = ['First place!', 'Second place!', 'Third place!'][res.place - 1] || 'You finished!'; }
+    if (res.mode === 'race' || res.mode === 'kart') { medal = PLACE_ICON[res.place - 1]; title = ['First place!', 'Second place!', 'Third place!'][res.place - 1] || 'You finished!'; }
     else if (res.mode === 'battle') { medal = '💥'; title = `${res.bonks} bonks!`; }
     else { medal = '🌈'; title = 'Lovely ride!'; }
     $('res-medal').textContent = medal;
@@ -264,7 +266,8 @@ export class Menus {
       el.textContent = `🔓 ${rewards.unlocked.icon}`;
       rw.appendChild(el);
     }
-    const nextOk = res.worldIndex + 1 < WORLDS.length && (res.mode === 'sunday' || res.worldIndex + 1 < save.data.unlocked);
+    const next = WORLDS[res.worldIndex + 1];
+    const nextOk = !!next && (res.mode === 'sunday' || res.worldIndex + 1 < save.data.unlocked || next.alwaysOpen);
     $('res-next').classList.toggle('hidden', !nextOk);
     $('res-next').textContent = nextOk ? `▶ ${WORLDS[res.worldIndex + 1].icon}` : '▶';
     $('res-again').textContent = `🔄 ${w.icon}`;

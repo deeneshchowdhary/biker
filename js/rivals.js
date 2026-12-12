@@ -31,10 +31,13 @@ export class Rival extends Racer {
       // Rubber banding keeps races close: slower when far ahead, faster when far behind.
       target = Math.min(cfg.rivalTop, cfg.rivalSpeed * this.skill * (1 - clamp(gap / cfg.band, -0.3, 0.15)));
     }
+    if (this.boostT > 0) target *= 1.35;
+    if (this.rainbow > 0) target *= 1.2;
     if (this.finished) target = Math.min(target, 18);
+    if (this.d > race.track.length + 250) target = 0; // park before the road runs out
     if (this.puddle === 'slow') target *= 0.5;
     if (this.spin > 0) this.speed = Math.max(0, this.speed - 20 * dt);
-    else this.speed += clamp(target - this.speed, -14 * dt, 10 * dt);
+    else this.speed += clamp(target - this.speed, -14 * dt, (this.boostT > 0 ? 24 : 10) * dt);
 
     this.laneT -= dt;
     if (this.laneT <= 0) {

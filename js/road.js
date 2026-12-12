@@ -77,6 +77,29 @@ export class Track {
       pz[k + 1] = pz[k] - Math.cos(hm) * SEG;
     }
     this.groundY = minY + Math.min(0, this.world.bank) - 3;
+    // The sea sits just above the ground plane, which takes the sea's colour.
+    if (this.world.sea) this.seaY = this.groundY + 0.4;
+  }
+
+  // Ground height beside the road, relative to the road, at lateral offset off on one side.
+  groundAt(off, side, d) {
+    const w = this.world, sea = w.sea, a = Math.abs(off);
+    if (sea && side === sea.side) {
+      if (a <= W + 3) return 0;
+      if (a <= sea.shore) return (-0.6 * (a - (W + 3))) / (sea.shore - (W + 3));
+      return this.seaY - this.heightAt(d);
+    }
+    if (w.farOut && a > 60) {
+      const t = Math.min(1, (a - 60) / (w.farOut - 60));
+      return bankHeight(60, w.bank) * (1 - t) + (this.groundY - this.heightAt(d)) * t;
+    }
+    return bankHeight(off, w.bank);
+  }
+
+  // Where the cliff or beach meets the water: further out where the road is high up.
+  cliffAt(i) {
+    const sea = this.world.sea;
+    return sea.shore + 5 + Math.max(0, this.py[i] - this.seaY) * 0.8;
   }
 
   // Writes the world position of (d, lateral metres) into out; returns the heading.
@@ -107,7 +130,7 @@ export class Track {
   }
 
   buildRoad() {
-    const w = this.world, bank = w.bank;
+    const w = this.world, bank = w.bank, sea = w.sea;
     const far = (i) => this.groundY - this.py[i];
     // One side of the road, from the kerb outwards: [inner, outer, kind, innerY?, outerY?].
     const side = (s) => {
@@ -118,16 +141,17 @@ export class Track {
         out.push([W + 3, r.from - 1.5, 'g'], [r.from - 1.5, r.from, 'sand', undefined, wy], [r.from, r.to, 'water', wy, wy],
           [r.to, r.to + 1.5, 'sand', wy, undefined], [r.to + 1.5, 60, 'g']);
       } else out.push([W + 3, 26, 'g'], [26, 60, 'g']);
-      out.push([60, 140, 'far']);
+      out.push([60, w.farOut ?? 140, 'far']);
       // Mirror to the left (negative offsets), keeping each band's low-to-high order.
       return s > 0 ? out : out.map(([a, b, k, ya, yb]) => [-b, -a, k, yb, ya]);
     };
-    const bands = [...side(-1).reverse(), [-W, W, 'road'], ...side(1)];
+    // A sea side is built separately below, because its cliff edge moves with the road's height.
+    const bands = [...(sea?.side === -1 ? [] : side(-1).reverse()), [-W, W, 'road'], ...(sea?.side === 1 ? [] : side(1))];
     const col = new THREE.Color();
     const { px, py, pz, hd } = this;
     for (let c0 = 0; c0 < this.n - 1; c0 += CHUNK_SEGS) {
       const c1 = Math.min(this.n - 1, c0 + CHUNK_SEGS);
-      const maxQuads = (c1 - c0) * (bands.length + 2);
+      const maxQuads = (c1 - c0) * (bands.length + 2 + (sea ? 6 : 0));
       const pos = new Float32Array(maxQuads * 18), cols = new Float32Array(maxQuads * 18);
       let v = 0;
       const vert = (i, off, y, c) => {
@@ -138,10 +162,16 @@ export class Track {
         cols[v] = c.r; cols[v + 1] = c.g; cols[v + 2] = c.b;
         v += 3;
       };
-      const quad = (i, o0, o1, y0a, y1a, y0b, y1b, hex) => {
+      const quadV = (i, o0a, o1a, o0b, o1b, y0a, y1a, y0b, y1b, hex) => {
         col.set(hex);
-        vert(i, o0, y0a, col); vert(i, o1, y1a, col); vert(i + 1, o1, y1b, col);
-        vert(i, o0, y0a, col); vert(i + 1, o1, y1b, col); vert(i + 1, o0, y0b, col);
+        vert(i, o0a, y0a, col); vert(i, o1a, y1a, col); vert(i + 1, o1b, y1b, col);
+        vert(i, o0a, y0a, col); vert(i + 1, o1b, y1b, col); vert(i + 1, o0b, y0b, col);
+      };
+      const quad = (i, o0, o1, y0a, y1a, y0b, y1b, hex) => quadV(i, o0, o1, o0, o1, y0a, y1a, y0b, y1b, hex);
+      // One band on the sea side, from inner to outer offset, kept low-to-high so it faces up.
+      const seaBand = (i, inA, outA, inB, outB, yiA, yoA, yiB, yoB, hex) => {
+        if (sea.side > 0) quadV(i, inA, outA, inB, outB, yiA, yoA, yiB, yoB, hex);
+        else quadV(i, -outA, -inA, -outB, -inB, yoA, yiA, yoB, yiB, hex);
       };
       for (let i = c0; i < c1; i++) {
         const alt = Math.floor(i / 3) % 2;
@@ -157,6 +187,14 @@ export class Track {
             const y0 = ya ?? bankHeight(o0, bank), y1 = yb ?? bankHeight(o1, bank);
             quad(i, o0, o1, y0, y1, y0, y1, hex);
           }
+        }
+        if (sea) {
+          const sa = this.seaY - py[i], sb = this.seaY - py[i + 1], ca = this.cliffAt(i), cb = this.cliffAt(i + 1);
+          seaBand(i, W, W + 0.7, W, W + 0.7, 0, 0, 0, 0, w.rumble[i % 2]);
+          seaBand(i, W + 0.7, sea.shore, W + 0.7, sea.shore, 0, -0.6, 0, -0.6, w.ground[alt]);
+          seaBand(i, sea.shore, ca, sea.shore, cb, -0.6, sa, -0.6, sb, sea.sand);
+          seaBand(i, ca, ca + 1.6, cb, cb + 1.6, sa + 0.03, sa + 0.03, sb + 0.03, sb + 0.03, sea.foam);
+          seaBand(i, ca + 1.6, sea.far, cb + 1.6, sea.far, sa, sa, sb, sb, sea.color[alt]);
         }
         if (i % 3 === 0) for (const lane of [-W / 3, W / 3]) quad(i, lane - 0.12, lane + 0.12, 0.02, 0.02, 0.02, 0.02, w.line);
       }
@@ -185,16 +223,23 @@ export class Track {
       } else if (def.aligned) {
         for (let d = 20; d < end; d += def.every) {
           if (rng() > (def.chance ?? 1)) continue;
-          items.push({ d, off: def.off[0], side: -1 }, { d, off: def.off[0], side: 1 });
+          for (const side of def.side ? [def.side] : [-1, 1]) items.push({ d, off: def.off[0], side });
         }
       } else {
-        const r = w.river;
+        const r = w.river, sea = w.sea;
         let d = -50 + rng() * def.every;
         while (d < end) {
           if (def.onRiver) items.push({ d, off: (r.from + r.to) / 2 + (rng() - 0.5) * (r.to - r.from) * 0.5, side: r.side, onRiver: true });
           else {
-            const it = { d, off: def.off[0] + rng() * (def.off[1] - def.off[0]), side: rng() < 0.5 ? -1 : 1 };
-            if (!(r && it.side === r.side && it.off > r.from - 2.5 && it.off < r.to + 2.5)) items.push(it);
+            const side = def.side ?? (rng() < 0.5 ? -1 : 1);
+            const it = { d, off: def.off[0] + rng() * (def.off[1] - def.off[0]), side, y: def.y ? def.y[0] + rng() * (def.y[1] - def.y[0]) : 0 };
+            let ok = !(r && side === r.side && it.off > r.from - 2.5 && it.off < r.to + 2.5);
+            if (sea && side === sea.side && !def.y) {
+              // Boats and the lighthouse go out past the waves; beach things stay on the sand strip.
+              if (def.onSea) { it.onSea = true; it.off = Math.max(it.off, this.cliffAt(this.index(d)) + 5); }
+              else if (!def.shore || it.off > sea.shore - 0.8) ok = false;
+            }
+            if (ok) items.push(it);
           }
           d += def.every * (0.4 + rng() * 1.2);
         }
@@ -211,7 +256,8 @@ export class Track {
         list.forEach((it, i) => {
           const h = this.pointAt(it.d, it.off * it.side, pos);
           if (it.onRiver) pos.y += this.riverY;
-          else if (it.off) pos.y += bankHeight(it.off, w.bank) - 0.05;
+          else if (it.onSea) pos.y = this.seaY;
+          else if (it.off) pos.y += this.groundAt(it.off, it.side, it.d) - 0.05 + (it.y || 0);
           const yaw = def.aligned || def.center ? -h + (it.side < 0 ? Math.PI : 0) : rng() * Math.PI * 2;
           q.setFromAxisAngle(up, yaw);
           const s = def.scale ? def.scale[0] + rng() * (def.scale[1] - def.scale[0]) : 1;

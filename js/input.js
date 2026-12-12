@@ -4,7 +4,7 @@ import { clamp } from './util.js';
 const KEYS = {
   ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
   ArrowUp: 'go', KeyW: 'go', Space: 'boost', ShiftLeft: 'boost',
-  KeyZ: 'bonkL', KeyX: 'bonkR', KeyH: 'horn', Escape: 'pause', KeyP: 'pause',
+  KeyZ: 'bonkL', KeyX: 'bonkR', KeyE: 'item', Enter: 'item', KeyH: 'horn', Escape: 'pause', KeyP: 'pause',
 };
 
 export class Input {

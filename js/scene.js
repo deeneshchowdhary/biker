@@ -1,11 +1,11 @@
 // Renderer, camera, lights, sky, fog, confetti and the garage showroom.
 import * as THREE from 'three';
-import { buildBike, MAT, mesh, P, cyl } from './models.js';
+import { buildRide, MAT, mesh, P, cyl } from './models.js';
 
 const CONFETTI = [0xff4f8b, 0xffd23f, 0x3bceac, 0x5e60ce, 0xff8c42, 0x4fc3f7];
 
 export class Confetti {
-  constructor(scene, n = 500) {
+  constructor(scene, n = 500, size = 0.3) {
     this.n = n;
     this.next = 0;
     this.alive = 0;
@@ -16,7 +16,7 @@ export class Confetti {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
     g.setAttribute('color', new THREE.BufferAttribute(this.col, 3));
-    this.points = new THREE.Points(g, new THREE.PointsMaterial({ size: 0.3, vertexColors: true }));
+    this.points = new THREE.Points(g, new THREE.PointsMaterial({ size, vertexColors: true }));
     this.points.frustumCulled = false;
     scene.add(this.points);
     this._c = new THREE.Color();
@@ -145,6 +145,7 @@ export class Stage {
     this.ground.rotation.x = -Math.PI / 2;
     this.scene.add(this.ground);
     this.confetti = new Confetti(this.scene);
+    this.sparks = new Confetti(this.scene, 240, 0.09); // kart drift sparks
     this.smoke = new Smoke(this.scene);
     this.frames = 0; this.frameTime = 0; this.slowWindows = 0;
     this.resize();
@@ -161,7 +162,7 @@ export class Stage {
     this.scene.fog = new THREE.Fog(w.fog ?? w.sky, w.fogNear, w.fogFar);
     this.camera.far = w.fogFar + 40;
     this.camera.updateProjectionMatrix();
-    this.ground.material.color.set(w.ground[1]);
+    this.ground.material.color.set(w.groundPlane ?? w.ground[1]);
     this.hemi.color.set(w.hemiSky ?? 0xffffff);
     this.hemi.intensity = 1.7 * (w.light ?? 1);
     this.sun.intensity = 1.7 * (w.light ?? 1);
@@ -219,8 +220,9 @@ export class Showroom {
 
   setLook(look) {
     if (this.bike) this.bike.dispose(), this.bike.root.removeFromParent();
-    this.bike = buildBike(look);
+    this.bike = buildRide(look);
     this.bike.shadow.visible = false;
+    if (look.vehicle === 'kart') this.bike.root.scale.setScalar(1.25);
     this.turntable.add(this.bike.root);
   }
 
@@ -252,7 +254,8 @@ export class Showroom {
         this.lut[i] = Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055));
       }
     }
-    const bike = buildBike(look);
+    const bike = buildRide(look);
+    if (look.vehicle === 'kart') bike.root.position.y = 0.15;
     bike.shadow.visible = false;
     bike.noodle.visible = false;
     this.thumbScene.add(bike.root);

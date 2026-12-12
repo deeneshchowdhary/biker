@@ -167,6 +167,36 @@ export const WORLDS = [
     puddle: { color: 0x1c1c26, effect: 'slip' },
     music: { bpm: 132, root: 57, scale: 'minorPent', lead: 'square' },
   },
+  {
+    // A long, scenic seaside road: cliffs and beaches on one side, hills and mountains on the other,
+    // with sailboats, a lighthouse, hot-air balloons and a far view across the water.
+    id: 'coast', name: 'Sunny Coast', icon: '🏖️', card: '#29b6e8', alwaysOpen: true,
+    sky: 0x8fd8ff, fog: 0xc4ecff, fogNear: 140, fogFar: 600,
+    ground: [0x7ccf5a, 0x72c452], road: [0x6f6f78, 0x69696f], rumble: [0xffffff, 0x1fa2e0], line: 0xffffff,
+    bank: 12, curve: 0.008, hills: 14, rampChance: 0.1, lengthScale: 1.4, farOut: 420,
+    sea: { side: 1, shore: 16, far: 440, color: [0x2aa6e0, 0x2a9fd8], sand: 0xf1dc9e, foam: 0xf4fbff },
+    groundPlane: 0x2aa6e0,
+    props: [
+      { m: 'crowd', aligned: true, every: 120, off: [12, 12], chance: 0.6, side: -1 },
+      { m: 'crowd2', aligned: true, every: 150, off: [12.5, 12.5], chance: 0.6, side: -1 },
+      { m: 'palm', every: 16, off: [9.8, 15], scale: [0.9, 1.4], shore: true },
+      { m: 'umbrella', every: 18, off: [10, 15], side: 1, shore: true, tint: [0xff4f8b, 0xffd23f, 0x3a86ff, 0x2ecc71, 0xff8a3c] },
+      { m: 'beachhut', every: 70, off: [11.5, 14], side: 1, shore: true, scale: [0.9, 1.1], tint: [0xffffff, 0xffe0f0, 0xfff4c2] },
+      { m: 'lighthouse', every: 1500, off: [30, 30], side: 1, onSea: true, scale: [1, 1.2] },
+      { m: 'sailboat', every: 45, off: [45, 260], side: 1, onSea: true, scale: [1, 2], tint: [0xffffff, 0xffd6e8, 0xd6f0ff, 0xfff3c2] },
+      { m: 'cloud', every: 55, off: [60, 380], y: [55, 95], scale: [1, 2.6] },
+      { m: 'balloon', every: 260, off: [50, 220], y: [25, 60], scale: [0.9, 1.4], tint: [0xff4f8b, 0x3a86ff, 0xff8a3c, 0xb47bff, 0x2ecc71] },
+      { m: 'tree', every: 14, off: [10, 50], side: -1, scale: [0.8, 1.4] },
+      { m: 'flowers', every: 9, off: [9.8, 30], side: -1, scale: [0.8, 1.5] },
+      { m: 'cabin', every: 330, off: [18, 34], side: -1, scale: [0.9, 1.1] },
+      { m: 'turbine', every: 140, off: [55, 120], side: -1, scale: [0.9, 1.2] },
+      { m: 'mountain', every: 220, off: [200, 360], side: -1, scale: [1.4, 2.4] },
+    ],
+    arch: { every: 600, tint: [0xffffff] },
+    hazards: [{ m: 'crab', w: 3, move: 'cross' }, { m: 'sandcastle', w: 2 }, { m: 'beachball', w: 2, move: 'bounce' }],
+    puddle: { color: 0xeed596, effect: 'slow' },
+    music: { bpm: 116, root: 62, scale: 'major', lead: 'triangle' },
+  },
 ];
 
 export const MENU_MUSIC = { id: 'menu', music: { bpm: 104, root: 60, scale: 'major', lead: 'triangle' } };

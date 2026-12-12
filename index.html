@@ -63,6 +63,8 @@
         <button class="ctl bonk-half" data-act="bonkL" aria-label="Bonk left"><span class="arr">◀</span>💥</button>
         <button class="ctl bonk-half" data-act="bonkR" aria-label="Bonk right">💥<span class="arr">▶</span></button>
       </div>
+      <!-- Kart Party: use the power-up from the last gift box. -->
+      <button class="ctl itembtn for-go" data-act="item" data-state="empty" aria-label="Use item"><span class="item-ico">🎁</span></button>
       <div id="steer" class="wheel" aria-label="Steering wheel">
         <svg class="wheel-art" viewBox="0 0 100 100" aria-hidden="true">
           <circle cx="50" cy="50" r="47" fill="#2b2140"/>
@@ -84,6 +86,7 @@
           <button class="ctl bonk-half" data-act="bonkL" aria-label="Bonk left"><span class="arr">◀</span>💥</button>
           <button class="ctl bonk-half" data-act="bonkR" aria-label="Bonk right">💥<span class="arr">▶</span></button>
         </div>
+        <button class="ctl itembtn for-auto" data-act="item" data-state="empty" aria-label="Use item"><span class="item-ico">🎁</span></button>
         <button class="ctl go" data-act="go" aria-label="Go">GO</button>
       </div>
     </div>
@@ -105,6 +108,7 @@
     <div class="tiles">
       <button class="tile sunday" data-mode="sunday"><span class="deco"></span><span class="tag">Ages 4–5 · no losing</span><span class="ico">🌼</span><span class="lbl">Sunday Ride</span></button>
       <button class="tile race" data-mode="race"><span class="deco"></span><span class="tag">6 riders</span><span class="ico">🏁</span><span class="lbl">Race Day</span></button>
+      <button class="tile kart" data-mode="kart"><span class="deco"></span><span class="tag">New! · 8 karts</span><span class="ico">🏎️</span><span class="lbl">Kart Party</span></button>
       <button class="tile battle" data-mode="battle"><span class="deco"></span><span class="tag">90 sec</span><span class="ico">💥</span><span class="lbl">Bonk Battle</span></button>
       <button id="btn-garage" class="tile garage"><span class="deco"></span><span class="ico">🏍️</span><span class="lbl">Garage</span></button>
       <button id="btn-stickers" class="tile stickers"><span class="deco"></span><span class="ico">📒</span><span class="lbl">Stickers</span></button>

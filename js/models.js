@@ -452,6 +452,197 @@ export function buildBike(look) {
   return { root, lean, body, wheels, wheelR: b.wheelR, noodle, flame, shadow, exhausts, beam, dispose };
 }
 
+// ---------------------------------------------------------------- karts
+
+// A chunky cartoon driver sitting in a kart (big round helmet, hands on the wheel).
+function kartDriverParts(lift, suit, helmet) {
+  const VISOR = 0x1d2238;
+  const hip = [0, 0.42 + lift, 0.2], sh = [0, 0.86 + lift, 0.14];
+  const hy = 1.17 + lift, hz = 0.1;
+  const parts = [
+    P(sph(0.22, 12, 8), suit, { y: hip[1], z: hip[2], sx: 1.1, sy: 0.8 }),
+    cap(hip, sh, 0.21, suit),
+    P(sph(0.29, 14, 10), helmet, { y: hy, z: hz }),
+    P(new THREE.SphereGeometry(0.297, 12, 4, 1.5 * Math.PI - 0.85, 1.7, Math.PI * 0.36, Math.PI * 0.26), VISOR, { y: hy, z: hz }),
+    P(new THREE.TorusGeometry(0.29, 0.035, 4, 12, Math.PI), WHITE, { y: hy, z: hz, ry: HALF_PI }),
+  ];
+  for (const s of [-1, 1]) {
+    const shoulder = [s * 0.22, sh[1], sh[2]], hand = [s * 0.15, 0.72 + lift, -0.3];
+    const elbow = [s * 0.3, (sh[1] + hand[1]) / 2 - 0.06, -0.08];
+    parts.push(
+      P(sph(0.055, 8, 6), WHITE, { x: s * 0.09, y: hy + 0.01, z: hz - 0.28, sz: 0.5 }),
+      P(sph(0.028, 6, 4), DARK, { x: s * 0.09, y: hy + 0.01, z: hz - 0.305 }),
+      P(sph(0.1, 10, 8), WHITE, { x: shoulder[0], y: shoulder[1] + 0.02, z: shoulder[2] }),
+      cap(shoulder, elbow, 0.075, suit),
+      cap(elbow, hand, 0.068, suit),
+      P(sph(0.075, 10, 8), DARK, { x: hand[0], y: hand[1], z: hand[2] }),
+      cap([s * 0.14, hip[1], hip[2]], [s * 0.16, 0.36 + lift, -0.6], 0.1, suit),
+    );
+  }
+  return parts;
+}
+
+// Steering column and wheel, shared by every kart.
+const kartWheelParts = (lift) => [
+  seg([0, 0.3 + lift, -0.58], [0, 0.7 + lift, -0.36], 0.05, DARK, true),
+  P(new THREE.TorusGeometry(0.17, 0.035, 6, 16), DARK, { y: 0.72 + lift, z: -0.34, rx: -0.55 }),
+];
+
+const KARTS = {
+  // A classic racing go-kart: low tray, nose fairing, side pods and an antenna flag.
+  zoomer: {
+    front: [0.6, -0.72, 0.22], rear: [0.62, 0.7, 0.28], lift: 0, exhaust: [[0.34, 0.42, 1.08]],
+    body: (C) => {
+      const ACC = 0xffd23f;
+      const parts = [
+        P(box(1.0, 0.08, 1.9), DARK, { y: 0.16 }),
+        P(sph(0.42, 14, 10), C, { y: 0.3, z: -0.82, sx: 1.45, sy: 0.55, sz: 0.95 }),
+        P(box(1.25, 0.08, 0.1), METAL, { y: 0.22, z: -1.18 }),
+        P(cyl(0.16, 0.16, 0.02, 14), WHITE, { y: 0.47, z: -0.98, rx: HALF_PI - 0.5 }),
+        P(cyl(0.07, 0.07, 0.025, 10), DARK, { y: 0.475, z: -0.99, rx: HALF_PI - 0.5 }),
+        P(box(0.5, 0.12, 0.45), DARK, { y: 0.32, z: 0.2 }),
+        P(box(0.52, 0.55, 0.1), C, { y: 0.58, z: 0.46, rx: -0.2 }),
+        P(box(0.34, 0.3, 0.32), METAL, { x: 0.26, y: 0.38, z: 0.78 }),
+        P(cyl(0.06, 0.07, 0.35, 8), DARK, { x: 0.34, y: 0.42, z: 0.95, rx: HALF_PI }),
+        P(box(1.34, 0.1, 0.1), METAL, { y: 0.25, z: 1.08 }),
+        seg([-0.38, 0.3, 0.9], [-0.38, 1.85, 0.98], 0.025, METAL, true),
+        P(box(0.02, 0.26, 0.42), ACC, { x: -0.38, y: 1.72, z: 1.18 }),
+        ...kartWheelParts(0),
+      ];
+      for (const s of [-1, 1]) {
+        parts.push(
+          cap([s * 0.52, 0.28, -0.32], [s * 0.52, 0.28, 0.36], 0.14, C),
+          P(box(0.04, 0.06, 0.6), WHITE, { x: s * 0.66, y: 0.32, z: 0.02 }),
+          P(sph(0.06, 8, 6), LIGHT, { x: s * 0.28, y: 0.42, z: -1.12 }),
+        );
+      }
+      return parts;
+    },
+  },
+  // A round bumper-car kart with a squishy ring all the way round.
+  bubble: {
+    front: [0.55, -0.62, 0.24], rear: [0.58, 0.62, 0.26], lift: 0.1, exhaust: [[0, 0.4, 1.0]],
+    body: (C) => {
+      const parts = [
+        P(dome(0.8, 18, 6), C, { y: 0.18, sx: 0.9, sy: 0.55, sz: 1.2 }),
+        P(new THREE.TorusGeometry(0.78, 0.13, 8, 24), 0xffd23f, { y: 0.22, rx: HALF_PI, sx: 0.95, sy: 1.27 }),
+        P(box(0.5, 0.14, 0.45), DARK, { y: 0.48, z: 0.2 }),
+        P(sph(0.3, 12, 8), C, { y: 0.72, z: 0.5, sx: 1.0, sy: 1.1, sz: 0.45 }),
+        P(cyl(0.07, 0.08, 0.3, 8), METAL, { y: 0.4, z: 0.95, rx: HALF_PI }),
+        P(sph(0.12, 10, 8), WHITE, { x: 0.35, y: 0.55, z: -0.7 }),
+        P(sph(0.12, 10, 8), WHITE, { x: -0.35, y: 0.55, z: -0.7 }),
+        P(sph(0.06, 8, 6), DARK, { x: 0.35, y: 0.56, z: -0.81 }),
+        P(sph(0.06, 8, 6), DARK, { x: -0.35, y: 0.56, z: -0.81 }),
+        seg([0, 0.7, 0.55], [0, 1.7, 0.6], 0.025, METAL, true),
+        P(sph(0.1, 8, 6), 0xff4f8b, { y: 1.72, z: 0.6 }),
+        ...kartWheelParts(0.1),
+      ];
+      return parts;
+    },
+  },
+  // Big wheels, a raised chassis and a roll cage.
+  monster: {
+    front: [0.72, -0.72, 0.42], rear: [0.72, 0.72, 0.42], lift: 0.32, exhaust: [[0.28, 1.0, 0.85], [-0.28, 1.0, 0.85]],
+    body: (C) => {
+      const parts = [
+        P(box(1.0, 0.14, 1.9), DARK, { y: 0.5 }),
+        P(box(1.1, 0.3, 0.7), C, { y: 0.66, z: -0.72 }),
+        P(box(1.05, 0.06, 0.72), WHITE, { y: 0.8, z: -0.72 }),
+        P(box(0.5, 0.14, 0.45), DARK, { y: 0.64, z: 0.2 }),
+        P(box(1.0, 0.36, 0.5), C, { y: 0.74, z: 0.75 }),
+        P(box(1.3, 0.12, 0.14), 0xffd23f, { y: 0.5, z: -1.1 }),
+        P(box(1.3, 0.12, 0.14), 0xffd23f, { y: 0.5, z: 1.08 }),
+        ...kartWheelParts(0.32),
+      ];
+      for (const s of [-1, 1]) {
+        parts.push(
+          seg([s * 0.42, 0.6, 0.45], [s * 0.36, 1.75, 0.38], 0.07, METAL, true),
+          seg([s * 0.42, 0.6, -0.15], [s * 0.36, 1.75, 0.3], 0.07, METAL, true),
+          P(cyl(0.07, 0.08, 0.5, 8), METAL, { x: s * 0.28, y: 0.85, z: 0.85 }),
+          P(sph(0.08, 8, 6), LIGHT, { x: s * 0.36, y: 0.72, z: -1.08 }),
+        );
+      }
+      parts.push(seg([-0.37, 1.75, 0.34], [0.37, 1.75, 0.34], 0.07, METAL, true));
+      return parts;
+    },
+  },
+  // A pointy rocket kart with fins and a jet that glows.
+  rocket: {
+    front: [0.6, -0.78, 0.22], rear: [0.64, 0.68, 0.28], lift: 0, flame: [0, 0.42, 1.25],
+    body: (C) => {
+      const parts = [
+        P(box(0.9, 0.08, 1.8), DARK, { y: 0.16 }),
+        P(cyl(0.3, 0.36, 1.2, 14), C, { y: 0.36, z: -0.45, rx: HALF_PI, sx: 1.2, sz: 0.7 }),
+        P(cone(0.3, 0.7, 14), WHITE, { y: 0.36, z: -1.4, rx: -HALF_PI, sx: 1.2, sz: 0.7 }),
+        P(box(0.5, 0.12, 0.45), DARK, { y: 0.32, z: 0.2 }),
+        P(cyl(0.26, 0.32, 0.5, 12), C, { y: 0.42, z: 0.8, rx: HALF_PI }),
+        P(cyl(0.2, 0.26, 0.2, 12), DARK, { y: 0.42, z: 1.1, rx: HALF_PI }),
+        P(box(0.06, 0.6, 0.45), 0xffd23f, { y: 0.85, z: 0.85 }),
+        ...kartWheelParts(0),
+      ];
+      for (const s of [-1, 1]) {
+        parts.push(
+          P(box(0.06, 0.4, 0.45), 0xffd23f, { x: s * 0.36, y: 0.55, z: 0.85, rz: s * -0.7 }),
+          P(cyl(0.08, 0.08, 0.03, 10), 0x9fe3ff, { x: s * 0.36, y: 0.42, z: -0.6, rz: HALF_PI }),
+        );
+      }
+      return parts;
+    },
+  },
+};
+
+export function buildKart(look) {
+  const k = KARTS[look.kart] || KARTS.zoomer;
+  const root = new THREE.Group();
+  const lean = new THREE.Group();
+  lean.rotation.order = 'YXZ';
+  root.add(lean);
+  const body = mesh([...k.body(look.color), ...kartDriverParts(k.lift, look.jersey ?? look.color, look.helmet)], MAT_SHINY);
+  lean.add(body);
+  const wheels = [], steer = [];
+  for (const [[x, z, r], front] of [[k.front, true], [k.rear, false]]) {
+    for (const s of [-1, 1]) {
+      const w = wheelMesh(r, 0xffd23f);
+      w.userData.r = r;
+      wheels.push(w);
+      if (front) {
+        const pivot = new THREE.Group();
+        pivot.position.set(s * x, r, z);
+        pivot.add(w);
+        lean.add(pivot);
+        steer.push(pivot);
+      } else {
+        w.position.set(s * x, r, z);
+        lean.add(w);
+      }
+    }
+  }
+  let flame = null;
+  if (k.flame) {
+    flame = mesh([P(cone(0.22, 0.8, 10), 0xff8a00, { rx: HALF_PI, z: 0.4 }), P(cone(0.12, 0.5, 8), 0xfff176, { rx: HALF_PI, z: 0.28 })], MAT_GLOW);
+    flame.position.fromArray(k.flame);
+    lean.add(flame);
+  }
+  const exhausts = (k.exhaust || []).map((p) => {
+    const o = new THREE.Object3D();
+    o.position.fromArray(p);
+    lean.add(o);
+    return o;
+  });
+  const beam = beamMesh();
+  root.add(beam);
+  const shadow = shadowMesh();
+  root.add(shadow);
+  const dispose = () => root.traverse((o) => { if (o.isMesh && o.geometry !== SHADOW_GEO && o.geometry !== BEAM_GEO) o.geometry.dispose(); });
+  return {
+    root, lean, body, wheels, wheelR: k.rear[2], noodle: new THREE.Group(), flame, shadow, exhausts, beam, dispose,
+    kart: true, steer, shadowScale: [1.2, 0.95],
+  };
+}
+
+// A bike or a kart, depending on the look.
+export const buildRide = (look) => (look.vehicle === 'kart' ? buildKart(look) : buildBike(look));
+
 // ---------------------------------------------------------------- scenery
 
 export const PROPS = {
@@ -673,6 +864,70 @@ export const PROPS = {
     }
     return merge(parts);
   },
+  // ---- Sunny Coast
+  lighthouse: () => {
+    const parts = [P(new THREE.DodecahedronGeometry(3.2), 0x8d8d8d, { y: 0.8, sy: 0.5 })];
+    for (let k = 0; k < 6; k++) {
+      const r0 = 1.8 - k * 0.16, r1 = 1.8 - (k + 1) * 0.16;
+      parts.push(P(cyl(r1, r0, 2.6, 14), k % 2 ? WHITE : 0xe63946, { y: 1.8 + k * 2.6 }));
+    }
+    parts.push(
+      P(cyl(1.45, 1.45, 0.3, 14), DARK, { y: 17.5 }),
+      P(cyl(0.9, 0.9, 1.6, 12), 0xfff3a6, { y: 18.4 }),
+      P(cone(1.2, 1.4, 12), 0xe63946, { y: 19.9 }),
+      P(sph(0.25, 8, 6), 0xffd23f, { y: 20.7 }),
+    );
+    return merge(parts);
+  },
+  sailboat: () => merge([
+    P(new THREE.SphereGeometry(1.6, 10, 6, 0, Math.PI * 2, HALF_PI, HALF_PI), WHITE, { sx: 0.7, sz: 2.0, y: 0.35 }),
+    P(box(2.1, 0.12, 4.6), 0xb07a4a, { y: 0.34 }),
+    P(cyl(0.08, 0.08, 5.5, 6), 0x6b4423, { y: 3.0, z: -0.3 }),
+    P(new THREE.ConeGeometry(1.8, 4.6, 3), WHITE, { y: 3.2, z: 0.6, sx: 0.06 }),
+    P(new THREE.ConeGeometry(1.0, 3.2, 3), WHITE, { y: 2.4, z: -1.4, sx: 0.06 }),
+    P(box(0.05, 0.4, 0.7), 0xe63946, { y: 5.9, z: -0.1 }),
+  ]),
+  cloud: () => merge([
+    P(sph(4, 8, 6), WHITE, { sy: 0.6 }),
+    P(sph(3, 8, 6), WHITE, { x: 4, y: 0.6, sy: 0.65 }),
+    P(sph(3.2, 8, 6), WHITE, { x: -3.8, y: 0.3, sy: 0.6 }),
+    P(sph(2.6, 8, 6), WHITE, { x: 1, y: 2, sy: 0.7 }),
+  ]),
+  balloon: () => {
+    const parts = [P(sph(3, 12, 10), WHITE, { y: 7, sy: 1.15 })];
+    for (let k = 0; k < 6; k++) parts.push(P(new THREE.SphereGeometry(3.04, 2, 10, (k * Math.PI) / 3, Math.PI / 6), 0xffd23f, { y: 7, sy: 1.15 }));
+    parts.push(P(cone(1.6, 2.2, 10), WHITE, { y: 3.6, rx: Math.PI }), P(box(1.2, 0.9, 1.2), 0x8b5a2b, { y: 0.45 }));
+    for (const [x, z] of [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]]) parts.push(seg([x, 0.9, z], [x * 2.2, 3.2, z * 2.2], 0.05, DARK));
+    return merge(parts);
+  },
+  umbrella: () => merge([
+    P(cyl(0.06, 0.06, 2.6, 6), WHITE, { y: 1.3, rz: 0.12 }),
+    P(cone(1.6, 0.8, 8), WHITE, { x: -0.15, y: 2.7, rz: 0.12 }),
+    P(box(0.9, 0.04, 1.8), 0xff8fc8, { x: 0.9, y: 0.03 }),
+  ]),
+  beachhut: () => {
+    const parts = [P(box(2.4, 2.4, 2.4), WHITE, { y: 1.2 }), P(cyl(1.9, 1.9, 2.6, 3), 0x2a6fb0, { y: 2.9, rz: HALF_PI, sx: 0.5 })];
+    for (let x = -1.0; x <= 1.0; x += 0.5) parts.push(P(box(0.22, 2.42, 2.42), 0x5ec8ff, { x, y: 1.2 }));
+    parts.push(P(box(0.9, 1.6, 0.06), 0x8b5a2b, { y: 0.8, z: -1.23 }));
+    return merge(parts);
+  },
+  turbine: () => {
+    const parts = [P(cyl(0.35, 0.6, 22, 8), WHITE, { y: 11 }), P(box(0.9, 0.9, 2), WHITE, { y: 22.2 }), P(sph(0.45, 8, 6), WHITE, { y: 22.2, z: -1.1 })];
+    for (let k = 0; k < 3; k++) {
+      const a = (k / 3) * Math.PI * 2 + 0.3;
+      parts.push(seg([0, 22.2, -1.2], [Math.cos(a) * 9, 22.2 + Math.sin(a) * 9, -1.2], 0.45, WHITE));
+    }
+    return merge(parts);
+  },
+  flowers: () => {
+    const parts = [];
+    const C = [0xff4f8b, 0xffd23f, 0xffffff, 0xb47bff, 0xff8a3c];
+    for (let k = 0; k < 9; k++) {
+      const a = k * 2.1, r = 0.3 + (k % 3) * 0.45, x = Math.cos(a) * r, z = Math.sin(a) * r;
+      parts.push(seg([x, 0, z], [x, 0.5, z], 0.05, 0x3f9a3a), P(sph(0.16, 6, 4), C[k % C.length], { x, y: 0.55, z }));
+    }
+    return merge(parts);
+  },
   arch: () => {
     const parts = [
       P(box(0.8, 7, 0.8), WHITE, { x: -(W + 1.6), y: 3.5 }),
@@ -856,6 +1111,30 @@ export const HAZ = {
     });
     return { hw: 0.9, hl: 0.9, h: 1.8, color: 0xff3b30, parts };
   },
+  crab: () => {
+    const R = 0xff5a3c;
+    const parts = [P(sph(0.6, 10, 8), R, { y: 0.5, sy: 0.55, sx: 1.2 })];
+    for (const s of [-1, 1]) {
+      parts.push(
+        seg([s * 0.2, 0.7, -0.2], [s * 0.2, 1.05, -0.25], 0.06, R),
+        P(sph(0.1, 8, 6), WHITE, { x: s * 0.2, y: 1.1, z: -0.25 }),
+        P(sph(0.05, 6, 4), DARK, { x: s * 0.2, y: 1.12, z: -0.34 }),
+        seg([s * 0.6, 0.5, -0.2], [s * 0.85, 0.75, -0.55], 0.1, R),
+        P(sph(0.22, 8, 6), R, { x: s * 0.9, y: 0.85, z: -0.65, sx: 0.7 }),
+      );
+      for (let k = 0; k < 3; k++) parts.push(seg([s * 0.55, 0.4, 0.1 + k * 0.15 - 0.1], [s * 0.95, 0.02, 0.2 + k * 0.2 - 0.1], 0.07, R));
+    }
+    return { hw: 1.0, hl: 0.6, h: 1.0, color: R, parts };
+  },
+  sandcastle: () => {
+    const S = 0xf1d38a;
+    const parts = [P(box(2.2, 0.8, 1.6), S, { y: 0.4 })];
+    for (const [x, z] of [[-0.9, -0.6], [0.9, -0.6], [-0.9, 0.6], [0.9, 0.6]]) {
+      parts.push(P(cyl(0.35, 0.4, 1.4, 8), S, { x, y: 0.7, z }), P(cone(0.42, 0.5, 8), 0xe8c070, { x, y: 1.65, z }));
+    }
+    parts.push(P(cyl(0.45, 0.5, 1.8, 8), S, { y: 0.9 }), seg([0, 1.8, 0], [0, 2.6, 0], 0.04, DARK), P(box(0.02, 0.3, 0.45), 0xff4f8b, { y: 2.45, z: -0.22 }));
+    return { hw: 1.25, hl: 1.0, h: 1.9, color: S, parts };
+  },
 };
 
 // ---------------------------------------------------------------- pickups & road pieces
@@ -907,3 +1186,42 @@ export function checkerTexture() {
   t.magFilter = THREE.NearestFilter;
   return t;
 }
+
+// ---------------------------------------------------------------- kart power-ups
+
+// A wrapped present with a ribbon and bow: driving through one gives a surprise power-up.
+export const giftGeo = (color, ribbon) => merge([
+  P(box(1.1, 1.1, 1.1), color),
+  P(box(1.14, 1.14, 0.24), ribbon),
+  P(box(0.24, 1.14, 1.14), ribbon),
+  P(new THREE.TorusGeometry(0.2, 0.07, 6, 12), ribbon, { x: -0.2, y: 0.65, rz: 0.5, ry: HALF_PI }),
+  P(new THREE.TorusGeometry(0.2, 0.07, 6, 12), ribbon, { x: 0.2, y: 0.65, rz: -0.5, ry: HALF_PI }),
+]);
+
+// A sticky honey splat with a tipped-over pot.
+export const honeyGeo = () => merge([
+  P(cyl(1.1, 1.2, 0.1, 16), 0xffb31a, { y: 0.05, sz: 0.8 }),
+  P(sph(0.35, 8, 6), 0xffc94a, { x: 0.6, y: 0.08, z: 0.4, sy: 0.3 }),
+  P(sph(0.3, 8, 6), 0xffc94a, { x: -0.7, y: 0.08, z: -0.2, sy: 0.3 }),
+  P(cyl(0.38, 0.32, 0.6, 12), 0xc77b1e, { x: 0.1, y: 0.35, z: 0.2, rz: 1.2 }),
+  P(cyl(0.4, 0.4, 0.08, 12), 0xffb31a, { x: -0.18, y: 0.45, z: 0.2, rz: 1.2 }),
+  P(sph(0.12, 6, 4), WHITE, { x: 0.3, y: 0.2, z: -0.3, sy: 0.4 }),
+]);
+
+// A bouncy orange ball with seams.
+export const ballGeo = () => merge([
+  P(sph(0.5, 14, 10), 0xff7a1a),
+  P(new THREE.TorusGeometry(0.505, 0.03, 4, 20), DARK),
+  P(new THREE.TorusGeometry(0.505, 0.03, 4, 20), DARK, { ry: HALF_PI }),
+  P(new THREE.TorusGeometry(0.505, 0.03, 4, 20), DARK, { rx: HALF_PI }),
+]);
+
+// A glowing boost pad with arrows pointing down the road.
+export const padGeo = () => {
+  const parts = [P(box(3.2, 0.04, 5.2), 0x1b2a6b, { y: 0.03 })];
+  for (let k = 0; k < 3; k++) {
+    const z = 1.4 - k * 1.5, c = k % 2 ? 0x22e4ff : 0xffe14d;
+    for (const s of [-1, 1]) parts.push(P(box(1.3, 0.05, 0.36), c, { x: s * 0.5, y: 0.06, z, ry: -s * 0.6 }));
+  }
+  return merge(parts);
+};

@@ -12,6 +12,12 @@ export const SHOP = {
     { id: 'banana', name: 'Banana', icon: '🍌', price: 250, speed: 1.03, accel: 1.08 },
     { id: 'rocket', name: 'Rocket', icon: '🚀', price: 400, speed: 1.07, accel: 1.05, boost: 1.25 },
   ],
+  kart: [
+    { id: 'zoomer', name: 'Zoomer', price: 0, speed: 1.0, accel: 1.0 },
+    { id: 'bubble', name: 'Bumper', price: 100, speed: 1.0, accel: 1.12 },
+    { id: 'monster', name: 'Monster', price: 220, speed: 1.05, accel: 1.02 },
+    { id: 'rocket', name: 'Rocket Kart', price: 380, speed: 1.08, accel: 1.04, boost: 1.25 },
+  ],
   color: [
     { id: 'red', hex: 0xe8413b, price: 0 },
     { id: 'blue', hex: 0x2f7cf6, price: 30 },
@@ -54,6 +60,8 @@ export function lookFromSave(data, preview = {}) {
   const e = { ...data.equip, ...preview };
   return {
     bike: e.bike,
+    kart: e.kart,
+    vehicle: preview.vehicle ?? 'bike',
     color: shopItem('color', e.color).hex,
     helmet: shopItem('helmet', e.helmet).hex,
     jersey: shopItem('helmet', e.helmet).hex,
@@ -72,6 +80,7 @@ const WORLD_STICKERS = {
   river: ['🏞️', '🛶', '🐟', '🦆'],
   circuit: ['🌅', '🏟️', '🔧', '🕛'],
   night: ['🌙', '🔦', '🎇', '🦉'],
+  coast: ['🏖️', '⛵', '🦀', '🐬'],
 };
 
 export const STICKERS = [];
@@ -84,6 +93,9 @@ STICKERS.push(
   { id: 'bonk10', icon: '🤪' },
   { id: 'party', icon: '🎉' },
   { id: 'champ', icon: '🏆' },
+  { id: 'kart', icon: '🏎️' },
+  { id: 'kartwin', icon: '🎁' },
+  { id: 'itemhit5', icon: '🎯' },
 );
 
 export const stickerIcon = (id) => (STICKERS.find((s) => s.id === id) || { icon: '❔' }).icon;
