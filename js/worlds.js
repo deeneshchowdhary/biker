@@ -5,6 +5,21 @@ const NEON = [0xff2bd6, 0x22e4ff, 0xffe14d, 0x7dff6a, 0xff8a3c, 0xa66bff];
 const CANDY = [0xff8fc8, 0xc49bff, 0x8fe3ff, 0xffe08f, 0xa6ffcb, 0xff9f9f];
 const CANDY_ROCK = [0xff9fd0, 0xf7b2e0, 0xd9a6ff, 0xffb8c9];
 
+// What every ski run shares: white piste, orange nets, pine forest and chairlifts.
+const PISTE = {
+  ground: [0xe3eefa, 0xd8e6f5], road: [0xffffff, 0xf3f9ff], rumble: [0xffffff, 0x3a86ff], line: 0xd3e4f5,
+  bank: 5, farOut: 300, puddle: { color: 0xa9dcff, effect: 'slip' },
+};
+const SKI_PROPS = [
+  { m: 'crowd', aligned: true, every: 130, off: [12, 12], chance: 0.6 },
+  { m: 'crowd2', aligned: true, every: 170, off: [12.5, 12.5], chance: 0.6 },
+  { m: 'snownet', aligned: true, every: 12, off: [9.4, 9.4], chance: 0.75 },
+  { m: 'pine', every: 6, off: [13, 55], scale: [0.9, 1.9] },
+  { m: 'lift', aligned: true, every: 60, off: [24, 24], side: -1 },
+  { m: 'cabin', every: 260, off: [20, 34], scale: [0.9, 1.2] },
+  { m: 'mountain', every: 170, off: [150, 240], scale: [1.2, 2.2] },
+];
+
 export const WORLDS = [
   {
     id: 'farm', name: 'Farm Country', icon: '🚜', card: '#6fcf4a',
@@ -197,6 +212,68 @@ export const WORLDS = [
     puddle: { color: 0xeed596, effect: 'slow' },
     music: { bpm: 116, root: 62, scale: 'major', lead: 'triangle' },
   },
+  {
+    // Pedal Tour's home: a mountain stage past lavender, sunflowers, villages and a castle.
+    id: 'tour', name: 'Tour Mountains', icon: '⛰️', card: '#a583ea', modes: ['cycle'], alwaysOpen: true,
+    sky: 0x8fd0ff, fog: 0xcfeaff, fogNear: 110, fogFar: 480,
+    ground: [0x8fcf5a, 0x84c452], road: [0x73737c, 0x6d6d76], rumble: [0xffffff, 0xffc61a], line: 0xffffff,
+    bank: -6, curve: 0.013, hills: 30, rampChance: 0.03, farOut: 360,
+    props: [
+      { m: 'crowd', aligned: true, every: 60, off: [10.5, 10.5], chance: 0.55 },
+      { m: 'crowd2', aligned: true, every: 85, off: [11, 11], chance: 0.55 },
+      { m: 'lavender', aligned: true, every: 36, off: [20, 20], chance: 0.5 },
+      { m: 'sunflowers', every: 10, off: [12.5, 34], scale: [0.9, 1.3] },
+      { m: 'tree', every: 18, off: [14, 55], scale: [0.8, 1.4] },
+      { m: 'house', every: 65, off: [20, 50], scale: [0.9, 1.3], tint: [0xffffff, 0xfff0d6, 0xffe0cc] },
+      { m: 'church', every: 520, off: [34, 50] },
+      { m: 'castle', every: 900, off: [70, 110], scale: [1.2, 1.7] },
+      { m: 'cow', every: 70, off: [13, 35] },
+      { m: 'hayroll', every: 60, off: [13, 38] },
+      { m: 'cloud', every: 70, off: [60, 300], y: [50, 85], scale: [1, 2.4] },
+      { m: 'balloon', every: 340, off: [50, 170], y: [25, 55], tint: [0xff4f8b, 0x3a86ff, 0xff8a3c] },
+      { m: 'mountain', every: 130, off: [170, 300], scale: [1.4, 2.5] },
+    ],
+    hazards: [{ m: 'hay', w: 2 }, { m: 'sheep', w: 3, move: 'cross' }, { m: 'cone', w: 2 }],
+    puddle: { color: 0x7a5230, effect: 'slow' },
+    music: { bpm: 124, root: 67, scale: 'major', lead: 'triangle' },
+  },
+  {
+    id: 'slopes', name: 'Sunny Slopes', icon: '⛷️', card: '#6cb8ff', modes: ['ski'], alwaysOpen: true,
+    sky: 0x8fd0ff, fog: 0xdff1ff, fogNear: 90, fogFar: 400,
+    ...PISTE, drop: 0.13, curve: 0.011, hills: 4, rampChance: 0.16,
+    props: [...SKI_PROPS, { m: 'snowmanProp', every: 80, off: [11, 26], scale: [0.9, 1.3] }, { m: 'cloud', every: 80, off: [60, 260], y: [50, 85], scale: [1, 2.2] }],
+    hazards: [{ m: 'snowman', w: 3 }, { m: 'penguin', w: 2, move: 'slide' }],
+    music: { bpm: 126, root: 64, scale: 'lydian', lead: 'triangle' },
+  },
+  {
+    id: 'twilight', name: 'Twilight Run', icon: '🌠', card: '#5b4bb5', modes: ['ski'], alwaysOpen: true,
+    sky: 0x4a3f8f, fog: 0x8a78c4, fogNear: 60, fogFar: 340, light: 0.85,
+    ...PISTE, ground: [0xb9b6ea, 0xaeaae2], road: [0xd9d6ff, 0xcfcbfa], rumble: [0xffffff, 0xff8a3c], drop: 0.15, curve: 0.014, hills: 5, rampChance: 0.18,
+    hemiSky: 0xcfc4ff, sunColor: 0xffb7a0,
+    props: [...SKI_PROPS, { m: 'torch', aligned: true, upright: true, every: 18, off: [8.6, 8.6], glow: true }, { m: 'igloo', every: 110, off: [16, 32] }],
+    hazards: [{ m: 'snowman', w: 2 }, { m: 'penguin', w: 3, move: 'slide' }],
+    music: { bpm: 112, root: 57, scale: 'minorPent', lead: 'sine' },
+  },
+  {
+    id: 'giant', name: 'Giant Mountain', icon: '🏔️', card: '#2f7cf6', modes: ['ski'], alwaysOpen: true,
+    sky: 0x5fb0f5, fog: 0xcde8ff, fogNear: 90, fogFar: 420,
+    ...PISTE, rumble: [0xffffff, 0x1d1d2b], drop: 0.2, curve: 0.016, hills: 7, rampChance: 0.26,
+    props: [...SKI_PROPS, { m: 'ice', every: 30, off: [11, 34], scale: [0.7, 1.8] }, { m: 'rock', every: 35, off: [12, 40], scale: [0.8, 2] }],
+    hazards: [{ m: 'boulder', w: 2 }, { m: 'snowman', w: 2 }, { m: 'penguin', w: 2, move: 'slide' }],
+    music: { bpm: 138, root: 62, scale: 'minor', lead: 'square' },
+  },
 ];
+
+// Worlds that Race Day unlocks one by one. Worlds with a modes list belong to those modes only.
+export const CORE_WORLDS = WORLDS.filter((w) => !w.modes);
+
+// World indexes offered in a mode, in menu order (a mode's own worlds come first).
+export function worldsFor(mode) {
+  const all = WORLDS.map((_, i) => i);
+  const own = all.filter((i) => WORLDS[i].modes?.includes(mode));
+  return mode === 'ski' ? own : [...own, ...all.filter((i) => !WORLDS[i].modes)];
+}
+
+export const worldOpen = (mode, i, unlocked) => mode === 'sunday' || i < unlocked || !!WORLDS[i].alwaysOpen;
 
 export const MENU_MUSIC = { id: 'menu', music: { bpm: 104, root: 60, scale: 'major', lead: 'triangle' } };

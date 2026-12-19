@@ -8,8 +8,8 @@ const DEFAULTS = {
   races: 0,
   stickers: [],
   best: {}, // best Race Day place per world id
-  owned: { bike: ['classic'], kart: ['zoomer'], color: ['red'], helmet: ['blue'], horn: ['beep'], pet: ['none'] },
-  equip: { bike: 'classic', kart: 'zoomer', color: 'red', helmet: 'blue', horn: 'beep', pet: 'none' },
+  owned: { bike: ['classic'], kart: ['zoomer'], cycle: ['road'], snow: ['skis'], color: ['red'], helmet: ['blue'], horn: ['beep'], pet: ['none'] },
+  equip: { bike: 'classic', kart: 'zoomer', cycle: 'road', snow: 'skis', color: 'red', helmet: 'blue', horn: 'beep', pet: 'none' },
   settings: {
     tilt: false,
     tiltFlip: false,

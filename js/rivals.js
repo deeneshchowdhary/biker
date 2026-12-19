@@ -1,6 +1,6 @@
 // AI riders: target speed with rubber banding, lane changes, obstacle dodging
 // and the odd sneaky bonk attempt.
-import { Racer } from './player.js';
+import { Racer, slopeFactor } from './player.js';
 import { ROAD_W as W, clamp } from './util.js';
 
 const LANES = [-0.62, 0, 0.62];
@@ -31,7 +31,10 @@ export class Rival extends Racer {
       // Rubber banding keeps races close: slower when far ahead, faster when far behind.
       target = Math.min(cfg.rivalTop, cfg.rivalSpeed * this.skill * (1 - clamp(gap / cfg.band, -0.3, 0.15)));
     }
-    if (this.boostT > 0) target *= 1.35;
+    target *= slopeFactor(race, this.d);
+    // Cyclists attack off the front now and then.
+    if (cfg.cycle && this.boostT <= 0 && rng() < dt * 0.04) this.boostT = 2;
+    if (this.boostT > 0) target *= cfg.sport ? 1.22 : 1.35;
     if (this.rainbow > 0) target *= 1.2;
     if (this.finished) target = Math.min(target, 18);
     if (this.d > race.track.length + 250) target = 0; // park before the road runs out

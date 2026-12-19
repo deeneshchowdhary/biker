@@ -222,7 +222,7 @@ export class Showroom {
     if (this.bike) this.bike.dispose(), this.bike.root.removeFromParent();
     this.bike = buildRide(look);
     this.bike.shadow.visible = false;
-    if (look.vehicle === 'kart') this.bike.root.scale.setScalar(1.25);
+    if (look.vehicle !== 'bike') this.bike.root.scale.setScalar(1.25);
     this.turntable.add(this.bike.root);
   }
 

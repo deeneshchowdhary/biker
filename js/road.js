@@ -58,6 +58,8 @@ export class Track {
         heading += curv[i] * SEG;
       }
     }
+    // Ski slopes drop steadily. Height falls with world z, so the far ground is one tilted plane.
+    const drop = (this.drop = this.world.drop ?? 0);
     const ph1 = rng() * 6.28, ph2 = rng() * 6.28, hills = this.world.hills;
     const elev = (d) => {
       if (d <= 0) return 0;
@@ -70,6 +72,7 @@ export class Track {
     for (let k = 0; k < n; k++) {
       py[k] = elev(k * SEG - BACK);
       minY = Math.min(minY, py[k]);
+      py[k] += drop * pz[k];
       if (k === n - 1) break;
       const hm = hd[k] + curv[k] * SEG * 0.5;
       hd[k + 1] = hd[k] + curv[k] * SEG;
@@ -82,7 +85,7 @@ export class Track {
   }
 
   // Ground height beside the road, relative to the road, at lateral offset off on one side.
-  groundAt(off, side, d) {
+  groundAt(off, side, d, z = 0) {
     const w = this.world, sea = w.sea, a = Math.abs(off);
     if (sea && side === sea.side) {
       if (a <= W + 3) return 0;
@@ -91,7 +94,7 @@ export class Track {
     }
     if (w.farOut && a > 60) {
       const t = Math.min(1, (a - 60) / (w.farOut - 60));
-      return bankHeight(60, w.bank) * (1 - t) + (this.groundY - this.heightAt(d)) * t;
+      return bankHeight(60, w.bank) * (1 - t) + (this.groundY + this.drop * z - this.heightAt(d)) * t;
     }
     return bankHeight(off, w.bank);
   }
@@ -129,9 +132,17 @@ export class Track {
     return this.py[i] + (this.py[i + 1] - this.py[i]) * t;
   }
 
+  // How steep the road is here: 0.1 climbs 1 m in every 10.
+  gradeAt(d) { return (this.heightAt(d + 4) - this.heightAt(d - 4)) / 8; }
+
   buildRoad() {
     const w = this.world, bank = w.bank, sea = w.sea;
-    const far = (i) => this.groundY - this.py[i];
+    // On the inside of a tight bend, pull far ground in so it can't fold over itself.
+    const pullIn = (i, off) => {
+      const k = this.curv[i];
+      return off * k > 0 && Math.abs(off) > 0.85 / Math.abs(k) ? Math.sign(off) * (0.85 / Math.abs(k)) : off;
+    };
+    const far = (i, off) => this.groundY + this.drop * (this.pz[i] + Math.sin(this.hd[i]) * pullIn(i, off)) - this.py[i];
     // One side of the road, from the kerb outwards: [inner, outer, kind, innerY?, outerY?].
     const side = (s) => {
       const r = w.river;
@@ -155,10 +166,8 @@ export class Track {
       const pos = new Float32Array(maxQuads * 18), cols = new Float32Array(maxQuads * 18);
       let v = 0;
       const vert = (i, off, y, c) => {
-        // On the inside of a tight bend, pull far ground in so it can't fold over itself.
-        const k = this.curv[i];
-        if (off * k > 0 && Math.abs(off) > 0.85 / Math.abs(k)) off = Math.sign(off) * (0.85 / Math.abs(k));
-        pos[v] =px[i] + Math.cos(hd[i]) * off; pos[v + 1] = py[i] + y; pos[v + 2] = pz[i] + Math.sin(hd[i]) * off;
+        off = pullIn(i, off);
+        pos[v] = px[i] + Math.cos(hd[i]) * off; pos[v + 1] = py[i] + y; pos[v + 2] = pz[i] + Math.sin(hd[i]) * off;
         cols[v] = c.r; cols[v + 1] = c.g; cols[v + 2] = c.b;
         v += 3;
       };
@@ -181,7 +190,8 @@ export class Track {
           if (kind === 'far') {
             const inner = o0 < 0 ? o1 : o0;
             const yi = bankHeight(inner, bank);
-            const [y0a, y1a, y0b, y1b] = o0 < 0 ? [far(i), yi, far(i + 1), yi] : [yi, far(i), yi, far(i + 1)];
+            const fa = far(i, o0 < 0 ? o0 : o1), fb = far(i + 1, o0 < 0 ? o0 : o1);
+            const [y0a, y1a, y0b, y1b] = o0 < 0 ? [fa, yi, fb, yi] : [yi, fa, yi, fb];
             quad(i, o0, o1, y0a, y1a, y0b, y1b, w.ground[1]);
           } else {
             const y0 = ya ?? bankHeight(o0, bank), y1 = yb ?? bankHeight(o1, bank);
@@ -213,7 +223,7 @@ export class Track {
     if (w.arch) defs.push({ m: 'arch', geo: PROPS.arch(), every: w.arch.every, center: true, tint: w.arch.tint });
     const end = this.length + 450;
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), sc = new THREE.Vector3();
-    const up = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
+    const up = new THREE.Vector3(0, 1, 0), right = new THREE.Vector3(1, 0, 0), q2 = new THREE.Quaternion(), col = new THREE.Color();
     this.crowds = [];
     this.crowdDs = [];
     for (const def of defs) {
@@ -257,9 +267,13 @@ export class Track {
           const h = this.pointAt(it.d, it.off * it.side, pos);
           if (it.onRiver) pos.y += this.riverY;
           else if (it.onSea) pos.y = this.seaY;
-          else if (it.off) pos.y += this.groundAt(it.off, it.side, it.d) - 0.05 + (it.y || 0);
+          else if (it.off) pos.y += this.groundAt(it.off, it.side, it.d, pos.z) - 0.05 + (it.y || 0);
           const yaw = def.aligned || def.center ? -h + (it.side < 0 ? Math.PI : 0) : rng() * Math.PI * 2;
-          q.setFromAxisAngle(up, yaw);
+          // Long roadside pieces follow the slope; everything else stands upright.
+          if (def.aligned && !def.upright) {
+            q.setFromAxisAngle(up, -h).multiply(q2.setFromAxisAngle(right, Math.atan(this.gradeAt(it.d))));
+            if (it.side < 0) q.multiply(q2.setFromAxisAngle(up, Math.PI));
+          } else q.setFromAxisAngle(up, yaw);
           const s = def.scale ? def.scale[0] + rng() * (def.scale[1] - def.scale[0]) : 1;
           const sy = def.sy ? def.sy[0] + rng() * (def.sy[1] - def.sy[0]) : 1;
           sc.set(s, s * sy, s);
@@ -310,7 +324,7 @@ export class Track {
       this.group.add(obj);
     };
     const start = new THREE.Mesh(new THREE.PlaneGeometry(2 * W, 0.6), this.whiteMat);
-    start.rotation.x = -HALF_PI;
+    start.rotation.x = -HALF_PI + Math.atan(this.gradeAt(0));
     start.position.y = 0.03;
     const sg = new THREE.Group();
     sg.add(start);
@@ -318,7 +332,7 @@ export class Track {
 
     const fg = new THREE.Group();
     const strip = new THREE.Mesh(new THREE.PlaneGeometry(2 * W, 3), this.finishMat);
-    strip.rotation.x = -HALF_PI;
+    strip.rotation.x = -HALF_PI + Math.atan(this.gradeAt(this.length));
     strip.position.y = 0.03;
     const banner = new THREE.Mesh(new THREE.BoxGeometry(2 * W + 3, 1.6, 0.3), this.finishMat);
     banner.position.y = 6.2;

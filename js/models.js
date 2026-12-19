@@ -640,8 +640,183 @@ export function buildKart(look) {
   };
 }
 
-// A bike or a kart, depending on the look.
-export const buildRide = (look) => (look.vehicle === 'kart' ? buildKart(look) : buildBike(look));
+// ---------------------------------------------------------------- bicycles
+
+// Every bicycle shares one frame layout; the styles change tyres, wheels and trim.
+const CYCLES = {
+  road: { tyre: 0.028, trim: WHITE },
+  aero: { tyre: 0.035, trim: 0xffd23f, disc: true },
+  fatty: { tyre: 0.1, trim: 0x2ecc71 },
+};
+const CYC_R = 0.36, HIP = [0.98, 0.2], CRANK = [0.34, 0.02], CRANK_R = 0.17, LEG = 0.46;
+
+function cycleWheel(k, color, disc) {
+  const r = CYC_R - k.tyre;
+  const parts = [
+    P(new THREE.TorusGeometry(r, k.tyre, 6, 24), DARK, { ry: HALF_PI }),
+    P(new THREE.TorusGeometry(r - k.tyre, 0.016, 4, 24), k.trim, { ry: HALF_PI }),
+    P(cyl(0.04, 0.04, 0.1, 8), METAL, { rz: HALF_PI }),
+  ];
+  if (disc) parts.push(P(cyl(r - k.tyre, r - k.tyre, 0.03, 24), color, { rz: HALF_PI }), P(box(0.035, r * 1.6, 0.07), k.trim));
+  else for (let s = 0; s < 4; s++) parts.push(P(box(0.01, r * 2 - 0.06, 0.012), METAL, { rx: (s * Math.PI) / 4 }));
+  return new THREE.Mesh(merge(parts), MAT_SHINY);
+}
+
+function cyclistParts(suit, helmet) {
+  const sh = [0, 1.3, -0.24], hy = 1.5, hz = -0.4;
+  const parts = [
+    P(sph(0.17, 12, 8), DARK, { y: HIP[0], z: HIP[1], sx: 1.05, sy: 0.85 }),
+    cap([0, HIP[0] + 0.06, HIP[1] - 0.03], sh, 0.165, suit),
+    P(box(0.18, 0.2, 0.02), WHITE, { y: 1.322, z: 0.061, rx: -1.0 }), // race number
+    P(sph(0.16, 12, 10), SKIN, { y: hy, z: hz }),
+    P(dome(0.2, 14, 6), helmet, { y: hy + 0.02, z: hz + 0.02, sz: 1.3 }),
+    P(box(0.26, 0.06, 0.05), 0x1d2238, { y: hy + 0.01, z: hz - 0.145 }),
+  ];
+  for (const x of [-0.07, 0, 0.07]) parts.push(P(box(0.03, 0.03, 0.34), DARK, { x, y: hy + 0.2 - Math.abs(x) * 0.5, z: hz + 0.03 }));
+  for (const s of [-1, 1]) {
+    const a = [s * 0.17, sh[1], sh[2]], e = [s * 0.25, 1.1, -0.36], h = [s * 0.2, 0.98, -0.56];
+    parts.push(cap(a, e, 0.06, suit), cap(e, h, 0.045, SKIN), P(sph(0.06, 8, 6), DARK, { x: h[0], y: h[1], z: h[2] }));
+  }
+  return parts;
+}
+
+function limb(len, r0, r1, color, extra = []) {
+  return new THREE.Mesh(merge([P(cyl(r0, r1, len, 8), color, { y: -len / 2 }), P(sph(r0, 8, 6), color), ...extra]), MAT_SHINY);
+}
+
+// Shared end of buildCycle and buildSnow: shadow, headlight and the object the racer code expects.
+function finishRide(root, lean, extra) {
+  const beam = beamMesh(), shadow = shadowMesh();
+  root.add(beam, shadow);
+  const dispose = () => root.traverse((o) => { if (o.isMesh && o.geometry !== SHADOW_GEO && o.geometry !== BEAM_GEO) o.geometry.dispose(); });
+  return { root, lean, wheels: [], wheelR: CYC_R, noodle: new THREE.Group(), flame: null, shadow, exhausts: [], beam, dispose, ...extra };
+}
+
+export function buildCycle(look) {
+  const k = CYCLES[look.cycle] || CYCLES.road, C = look.color, suit = look.jersey ?? C;
+  const root = new THREE.Group(), lean = new THREE.Group();
+  lean.rotation.order = 'YXZ';
+  root.add(lean);
+  const bb = [0, CRANK[0], CRANK[1]], seat = [0, 0.86, 0.2], head = [0, 0.84, -0.42], rear = [0, CYC_R, 0.5], front = [0, CYC_R, -0.56];
+  const t = k.disc ? 0.085 : 0.06;
+  const body = mesh([
+    seg(bb, seat, t, C, true), seg(bb, head, t * 1.2, C, true), seg([0, 0.8, 0.17], head, t, C, true),
+    seg(head, [0, 0.95, -0.44], 0.05, DARK, true),
+    P(box(0.14, 0.06, 0.3), DARK, { y: 0.9, z: 0.2 }),
+    P(box(0.44, 0.04, 0.05), DARK, { y: 0.96, z: -0.48 }),
+    P(cyl(0.035, 0.035, 0.2, 8), k.trim, { y: 0.56, z: -0.16, rx: 0.8 }),
+    ...[-1, 1].flatMap((s) => [
+      seg([s * 0.05, bb[1], bb[2]], [s * 0.07, rear[1], rear[2]], 0.03, C, true), seg([s * 0.04, 0.8, 0.18], [s * 0.07, rear[1], rear[2]], 0.025, C, true),
+      seg([s * 0.05, head[1], head[2]], [s * 0.07, front[1], front[2]], 0.035, k.trim, true),
+      seg([s * 0.2, 0.96, -0.48], [s * 0.2, 0.9, -0.6], 0.04, DARK, true),
+    ]),
+    ...cyclistParts(suit, look.helmet),
+  ], MAT_SHINY);
+  lean.add(body);
+  const wheels = [cycleWheel(k, C, false), cycleWheel(k, C, k.disc)];
+  wheels[0].position.fromArray(front);
+  wheels[1].position.fromArray(rear);
+  lean.add(...wheels);
+  const crank = mesh([
+    P(cyl(0.1, 0.1, 0.02, 16), METAL, { x: 0.07, rz: HALF_PI }),
+    P(box(0.025, CRANK_R, 0.035), METAL, { x: 0.09, y: CRANK_R / 2 }), P(box(0.025, CRANK_R, 0.035), METAL, { x: -0.09, y: -CRANK_R / 2 }),
+  ], MAT_SHINY);
+  crank.position.set(...bb);
+  lean.add(crank);
+  const legs = [1, -1].map((s) => {
+    const thigh = limb(LEG, 0.085, 0.065, DARK);
+    const shin = limb(LEG, 0.06, 0.045, SKIN, [P(box(0.09, 0.08, 0.24), WHITE, { y: -LEG, z: -0.05 }), P(cyl(0.05, 0.05, 0.1, 8), WHITE, { y: -LEG + 0.09 })]);
+    thigh.position.set(s * 0.11, HIP[0], HIP[1]);
+    lean.add(thigh, shin);
+    return { s, thigh, shin };
+  });
+  let angle = Math.random() * 6;
+  // Turn the pedals and bend each knee so the feet follow them round.
+  const animate = (r, dt) => {
+    if (r.pedalling !== false) angle += Math.min(13, 3 + r.speed * 0.3) * (r.boostT > 0 ? 1.4 : 1) * dt * Math.min(1, r.speed / 3);
+    crank.rotation.x = -angle;
+    for (const l of legs) {
+      const a = angle + (l.s < 0 ? Math.PI : 0);
+      const fy = CRANK[0] + Math.cos(a) * CRANK_R + 0.04, fz = CRANK[1] - Math.sin(a) * CRANK_R;
+      const dy = HIP[0] - fy, dz = fz - HIP[1], dist = Math.min(LEG * 2 - 0.01, Math.hypot(dy, dz));
+      const th = Math.atan2(dz, dy) - Math.acos(dist / (2 * LEG));
+      const ky = HIP[0] - Math.cos(th) * LEG, kz = HIP[1] + Math.sin(th) * LEG;
+      l.thigh.rotation.x = -th;
+      l.shin.position.set(l.s * 0.11, ky, kz);
+      l.shin.rotation.x = -Math.atan2(fz - kz, ky - fy);
+    }
+    // Rock from side to side in a sprint.
+    if (r.boostT > 0) lean.rotation.z += Math.sin(angle) * 0.1;
+  };
+  animate({ speed: 0 }, 0);
+  return finishRide(root, lean, { body, wheels, animate, shadowScale: [0.7, 0.75] });
+}
+
+// ---------------------------------------------------------------- skis, snowboard and sled
+
+// A skier in a tuck. turn swings the whole body round, for riding a snowboard side-on.
+function skierParts(suit, helmet, turn, poles) {
+  const parts = [
+    P(sph(0.19, 12, 8), DARK, { y: 0.66, z: 0.2, sy: 0.85 }),
+    cap([0, 0.72, 0.16], [0, 1.02, -0.14], 0.19, suit),
+    P(sph(0.24, 14, 10), helmet, { y: 1.28, z: -0.26 }),
+    P(new THREE.SphereGeometry(0.25, 12, 4, 1.5 * Math.PI - 0.8, 1.6, Math.PI * 0.38, Math.PI * 0.2), 0xff9d2e, { y: 1.28, z: -0.26 }),
+    P(sph(0.07, 8, 6), WHITE, { y: 1.53, z: -0.22 }),
+    P(new THREE.TorusGeometry(0.16, 0.055, 6, 14), 0xffd23f, { y: 1.08, z: -0.16, rx: HALF_PI - 0.4 }),
+  ];
+  for (const s of [-1, 1]) {
+    const hand = [s * 0.27, 0.82, -0.46];
+    parts.push(
+      cap([s * 0.12, 0.64, 0.16], [s * 0.19, 0.48, -0.16], 0.095, DARK), cap([s * 0.19, 0.48, -0.16], [s * 0.18, 0.2, 0.06], 0.08, DARK),
+      P(box(0.15, 0.2, 0.32), suit, { x: s * 0.18, y: 0.14, z: 0.02 }),
+      cap([s * 0.2, 1.0, -0.12], [s * 0.34, 0.8, -0.18], 0.07, suit), cap([s * 0.34, 0.8, -0.18], hand, 0.06, suit),
+      P(sph(0.08, 8, 6), DARK, { x: hand[0], y: hand[1], z: hand[2] }),
+    );
+    if (poles) parts.push(seg(hand, [s * 0.44, 0.62, 0.75], 0.03, METAL, true), P(cyl(0.07, 0.07, 0.02, 8), DARK, { x: s * 0.43, y: 0.64, z: 0.66, rx: HALF_PI }));
+  }
+  if (turn) for (const p of parts) p.g.rotateY(turn);
+  return parts;
+}
+
+const SNOW = {
+  skis: (look, suit) => {
+    const parts = skierParts(suit, look.helmet, 0, true);
+    for (const s of [-1, 1]) parts.push(
+      P(box(0.14, 0.035, 1.9), look.color, { x: s * 0.18, y: 0.03 }), P(box(0.05, 0.04, 1.5), WHITE, { x: s * 0.18, y: 0.035 }),
+      P(box(0.14, 0.035, 0.3), look.color, { x: s * 0.18, y: 0.09, z: -1.07, rx: 0.45 }),
+    );
+    return parts;
+  },
+  board: (look, suit) => [
+    ...skierParts(suit, look.helmet, 0.95, false),
+    P(box(0.38, 0.05, 1.5), look.color, { y: 0.04 }), P(box(0.12, 0.055, 1.4), 0xffd23f, { y: 0.043 }),
+    P(box(0.38, 0.05, 0.28), look.color, { y: 0.09, z: -0.86, rx: 0.4 }), P(box(0.38, 0.05, 0.28), look.color, { y: 0.09, z: 0.86, rx: -0.4 }),
+  ],
+  sled: (look, suit) => {
+    const parts = [...kartDriverParts(0, suit, look.helmet), seg([-0.25, 0.7, -0.34], [0.25, 0.7, -0.34], 0.05, 0x8b5a2b, true)];
+    for (let x = -0.3; x <= 0.31; x += 0.2) parts.push(P(box(0.16, 0.06, 1.5), 0xc98a4b, { x, y: 0.3, z: 0.05 }));
+    for (const s of [-1, 1]) parts.push(
+      seg([s * 0.34, 0.05, 0.85], [s * 0.34, 0.05, -0.85], 0.07, look.color, true), seg([s * 0.34, 0.05, -0.85], [s * 0.34, 0.36, -1.1], 0.07, look.color, true),
+      seg([s * 0.34, 0.05, 0.5], [s * 0.34, 0.3, 0.5], 0.05, look.color), seg([s * 0.34, 0.05, -0.45], [s * 0.34, 0.3, -0.45], 0.05, look.color),
+    );
+    return parts;
+  },
+};
+
+export function buildSnow(look) {
+  const root = new THREE.Group(), lean = new THREE.Group();
+  lean.rotation.order = 'YXZ';
+  root.add(lean);
+  const body = mesh((SNOW[look.snow] || SNOW.skis)(look, look.jersey ?? look.color), MAT_SHINY);
+  lean.add(body);
+  // Carve: the nose swings into each turn.
+  const animate = (r) => { lean.rotation.y -= Math.max(-0.5, Math.min(0.5, r.vx * 0.35)); };
+  return finishRide(root, lean, { body, animate, shadowScale: [0.8, 0.85] });
+}
+
+const BUILDERS = { bike: buildBike, kart: buildKart, cycle: buildCycle, snow: buildSnow };
+// The right vehicle for a look: a motorbike unless it says otherwise.
+export const buildRide = (look) => (BUILDERS[look.vehicle] || buildBike)(look);
 
 // ---------------------------------------------------------------- scenery
 
@@ -928,6 +1103,50 @@ export const PROPS = {
     }
     return merge(parts);
   },
+  // ---- Pedal Tour mountains
+  house: () => merge([
+    P(box(4.4, 3.2, 5), WHITE, { y: 1.6 }), P(cyl(3.4, 3.4, 5.6, 3), 0xd9653b, { y: 4.1, rx: -HALF_PI, sz: 0.6 }),
+    P(box(1, 1.9, 0.1), 0x6b4423, { y: 0.95, z: 2.52 }), P(box(0.7, 2, 0.7), 0xb9a58a, { x: 1.3, y: 5, z: -1 }),
+    ...[-1.4, 1.4].flatMap((x) => [P(box(0.9, 1, 0.1), 0x3a86ff, { x, y: 2, z: 2.52 }), P(box(0.1, 1, 0.9), 0x3a86ff, { x: x > 0 ? 2.22 : -2.22, y: 2 })]),
+  ]),
+  church: () => merge([
+    P(box(5, 5, 9), 0xf1e6d0, { y: 2.5 }), P(cyl(3.8, 3.8, 9.4, 3), 0x8a5a44, { y: 6.2, rx: -HALF_PI, sz: 0.7 }),
+    P(box(3, 12, 3), 0xf1e6d0, { y: 6, z: 5 }), P(cone(2.6, 5, 4), 0x8a5a44, { y: 14.5, z: 5, ry: Math.PI / 4 }),
+    P(cyl(0.8, 0.8, 3.1, 14), WHITE, { y: 10, z: 5, rz: HALF_PI }), P(sph(0.3, 8, 6), 0xffd23f, { y: 17.2, z: 5 }),
+  ]),
+  castle: () => {
+    const S = 0xcfc4b2, parts = [P(box(14, 9, 12), S, { y: 4.5 }), P(box(5, 14, 5), S, { y: 7 }), P(cone(4.2, 5, 4), 0x4a6fa5, { y: 16.5, ry: Math.PI / 4 })];
+    for (const x of [-7, 7]) for (const z of [-6, 6]) parts.push(P(cyl(2, 2.2, 13, 10), S, { x, y: 6.5, z }), P(cone(2.6, 5, 10), 0x4a6fa5, { x, y: 15.5, z }));
+    return merge(parts);
+  },
+  lavender: () => {
+    const parts = [];
+    for (let k = -2; k <= 2; k++) parts.push(cap([k * 1.5, 0.25, -4], [k * 1.5, 0.25, 4], 0.45, k % 2 ? 0x8f6bd9 : 0xa583ea));
+    return merge(parts);
+  },
+  sunflowers: () => {
+    const parts = [];
+    for (let k = 0; k < 8; k++) {
+      const x = (k % 4) * 0.8 - 1.2, z = k < 4 ? -0.5 : 0.5, h = 1.3 + (k % 3) * 0.2;
+      parts.push(seg([x, 0, z], [x, h, z], 0.07, 0x4f9a3a), P(cyl(0.34, 0.34, 0.06, 9), 0xffc81f, { x, y: h, z, rx: 1.1 }), P(cyl(0.15, 0.15, 0.08, 8), 0x6b4423, { x, y: h, z, rx: 1.1 }));
+    }
+    return merge(parts);
+  },
+  // ---- Ski slopes
+  snownet: () => {
+    const parts = [P(box(0.04, 0.1, 12), 0xff6a1f, { y: 1.05 }), P(box(0.04, 0.1, 12), 0xff6a1f, { y: 0.7 }), P(box(0.04, 0.1, 12), 0xff6a1f, { y: 0.35 })];
+    for (let z = -6; z < 6; z += 2) parts.push(P(box(0.09, 1.3, 0.09), 0xff6a1f, { y: 0.6, z }));
+    return merge(parts);
+  },
+  lift: () => {
+    const parts = [P(cyl(0.3, 0.45, 13, 8), 0x7d8794, { y: 6.5 }), P(box(6, 0.4, 0.5), 0x7d8794, { y: 12.8 })];
+    for (const s of [-1, 1]) parts.push(
+      P(box(0.06, 0.06, 60), DARK, { x: s * 2.8, y: 13 }),
+      ...[-15, 14].flatMap((z) => [seg([s * 2.8, 13, z], [s * 2.8, 10.4, z], 0.08, DARK), P(box(1.7, 0.14, 0.7), 0xe63946, { x: s * 2.8, y: 10.2, z }), P(box(1.7, 0.8, 0.1), 0xe63946, { x: s * 2.8, y: 10.6, z: z + 0.35 })]),
+    );
+    return merge(parts);
+  },
+  torch: () => merge([P(cyl(0.07, 0.1, 2, 6), 0x7a4b2a, { y: 1 }), P(sph(0.26, 8, 6), 0xff9d2e, { y: 2.2, sy: 1.5 }), P(sph(0.15, 8, 6), 0xfff3a6, { y: 2.15, sy: 1.6 })]),
   arch: () => {
     const parts = [
       P(box(0.8, 7, 0.8), WHITE, { x: -(W + 1.6), y: 3.5 }),
@@ -1222,6 +1441,32 @@ export const padGeo = () => {
   for (let k = 0; k < 3; k++) {
     const z = 1.4 - k * 1.5, c = k % 2 ? 0x22e4ff : 0xffe14d;
     for (const s of [-1, 1]) parts.push(P(box(1.3, 0.05, 0.36), c, { x: s * 0.5, y: 0.06, z, ry: -s * 0.6 }));
+  }
+  return merge(parts);
+};
+
+// ---------------------------------------------------------------- Pedal Tour and Ski Race
+
+// A slalom gate: two flags, gateW metres either side of the middle.
+export const gateGeo = (color, gateW) => merge([-1, 1].flatMap((s) => [
+  P(cyl(0.06, 0.06, 2.3, 6), WHITE, { x: s * gateW, y: 1.1 }), P(box(0.95, 0.75, 0.05), color, { x: s * (gateW + 0.5), y: 1.8 }),
+]));
+
+// An inflatable arch over the road, for sprint and summit lines.
+export const bannerGeo = (color) => {
+  const parts = [P(box(2 * W, 0.03, 0.8), color, { y: 0.03 }), P(box(5, 1.3, 1.1), WHITE, { y: 6.3 })];
+  const pts = [[-W - 1.4, 0], [-W - 1.2, 4], [-W + 0.6, 6.2], [W - 0.6, 6.2], [W + 1.2, 4], [W + 1.4, 0]];
+  for (let k = 0; k < 5; k++) parts.push(cap([...pts[k], 0], [...pts[k + 1], 0], 0.55, k % 2 ? WHITE : color));
+  for (const x of [-1.4, 0, 1.4]) parts.push(P(box(0.8, 0.8, 1.16), color, { x, y: 6.3, rz: Math.PI / 4 }));
+  return merge(parts);
+};
+
+// Floats above whoever is leading the race.
+export const crownGeo = () => {
+  const parts = [P(cyl(0.3, 0.27, 0.18, 12), 0xffc61a)];
+  for (let k = 0; k < 6; k++) {
+    const a = (k / 6) * Math.PI * 2, x = Math.cos(a) * 0.26, z = Math.sin(a) * 0.26;
+    parts.push(P(cone(0.08, 0.26, 4), 0xffc61a, { x, y: 0.2, z }), P(sph(0.04, 6, 4), 0xff4f8b, { x, y: 0.34, z }));
   }
   return merge(parts);
 };

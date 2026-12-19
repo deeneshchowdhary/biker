@@ -37,7 +37,8 @@ export class Obstacles {
   generate(mode, rng, opts) {
     const L = this.track.length;
     const diffGap = { easy: 64, normal: 52, hard: 42 }[opts.difficulty] ?? 52;
-    const gapMin = mode === 'sunday' ? 100 : mode === 'battle' ? 70 : diffGap;
+    const sport = mode === 'cycle' || mode === 'ski';
+    const gapMin = mode === 'sunday' ? 100 : mode === 'battle' ? 70 : sport ? diffGap + 30 : diffGap;
     const gapVar = mode === 'sunday' ? 70 : 40;
     const rampChance = this.world.rampChance ?? 0.1;
     let d = 230, lastRamp = -1e9;
@@ -68,7 +69,9 @@ export class Obstacles {
   place(o) {
     const h = this.track.pointAt(o.d, o.x * W, _v);
     o.mesh.position.copy(_v);
-    o.mesh.rotation.y = -h;
+    // Puddles and ramps lie flat on the slope.
+    const tilt = o.kind === 'hazard' ? 0 : Math.atan(this.track.gradeAt(o.d));
+    o.mesh.rotation.set(tilt, -h, 0, 'YXZ');
     o.yaw = -h;
   }
 

@@ -1,5 +1,5 @@
 // Title, mode and world select, garage, sticker book, settings, pause, results, nap.
-import { WORLDS } from './worlds.js';
+import { WORLDS, worldsFor, worldOpen } from './worlds.js';
 import { SHOP, STICKERS, stickerIcon } from './rewards.js';
 import { save } from './save.js';
 import { audio } from './audio.js';
@@ -8,9 +8,10 @@ import { PLACE_ICON, fmtTime } from './hud.js';
 const $ = (id) => document.getElementById(id);
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
 const SCREENS = ['title', 'menu', 'worlds', 'garage', 'stickers', 'settings', 'pause', 'results', 'nap'];
-const MODE_ICON = { sunday: '🌼', race: '🏁', battle: '💥', kart: '🏎️' };
-const MODE_NAME = { sunday: 'Sunday Ride', race: 'Race Day', battle: 'Bonk Battle', kart: 'Kart Party' };
-const TABS = [['bike', '🏍️'], ['kart', '🏎️'], ['color', '🎨'], ['helmet', '⛑️'], ['horn', '📯'], ['pet', '🐶']];
+const MODE_ICON = { sunday: '🌼', race: '🏁', battle: '💥', kart: '🏎️', cycle: '🚴', ski: '⛷️' };
+const MODE_NAME = { sunday: 'Sunday Ride', race: 'Race Day', battle: 'Bonk Battle', kart: 'Kart Party', cycle: 'Pedal Tour', ski: 'Ski Race' };
+export const RIDE_TABS = ['bike', 'kart', 'cycle', 'snow'];
+const TABS = [['bike', '🏍️'], ['kart', '🏎️'], ['cycle', '🚲'], ['snow', '🎿'], ['color', '🎨'], ['helmet', '⛑️'], ['horn', '📯'], ['pet', '🐶']];
 
 // A button that must be held (a "grown-up gate").
 export function holdButton(el, ms, onDone) {
@@ -54,7 +55,7 @@ export class Menus {
     tap($('btn-restart'), () => app.restart());
     tap($('btn-home'), () => app.goMenu());
     tap($('res-again'), () => app.restart());
-    tap($('res-next'), () => app.startRace(this.lastRes.mode, this.lastRes.worldIndex + 1));
+    tap($('res-next'), () => app.startRace(this.lastRes.mode, this.nextWorld));
     tap($('res-home'), () => app.goMenu());
   }
 
@@ -75,8 +76,10 @@ export class Menus {
     const box = $('world-cards');
     box.innerHTML = '';
     const d = save.data;
-    WORLDS.forEach((w, i) => {
-      const locked = mode !== 'sunday' && i >= d.unlocked && !w.alwaysOpen;
+    const list = worldsFor(mode);
+    box.classList.toggle('few', list.length <= 3);
+    list.forEach((i) => {
+      const w = WORLDS[i], locked = !worldOpen(mode, i, d.unlocked);
       const card = document.createElement('button');
       card.className = 'card' + (locked ? ' locked' : '');
       card.style.setProperty('--sky', hex(w.sky));
@@ -110,7 +113,7 @@ export class Menus {
     }
     const list = $('garage-items');
     list.innerHTML = '';
-    const rides = this.tab === 'bike' || this.tab === 'kart';
+    const rides = RIDE_TABS.includes(this.tab);
     list.classList.toggle('bikes', rides);
     for (const item of SHOP[this.tab]) {
       const owned = d.owned[this.tab].includes(item.id);
@@ -241,7 +244,7 @@ export class Menus {
     this.lastRes = res;
     const w = WORLDS[res.worldIndex];
     let medal, title;
-    if (res.mode === 'race' || res.mode === 'kart') { medal = PLACE_ICON[res.place - 1]; title = ['First place!', 'Second place!', 'Third place!'][res.place - 1] || 'You finished!'; }
+    if (res.place) { medal = PLACE_ICON[res.place - 1]; title = ['First place!', 'Second place!', 'Third place!'][res.place - 1] || 'You finished!'; }
     else if (res.mode === 'battle') { medal = '💥'; title = `${res.bonks} bonks!`; }
     else { medal = '🌈'; title = 'Lovely ride!'; }
     $('res-medal').textContent = medal;
@@ -250,6 +253,7 @@ export class Menus {
     if (res.mode !== 'sunday') stats.unshift(`⏱ ${fmtTime(res.time)}`);
     if (res.mode !== 'battle') stats.push(`⭐ ${res.stars}`);
     if (res.bonks) stats.push(`💥 ${res.bonks}`);
+    if (res.score) stats.push(`${res.mode === 'ski' ? '🚩' : '⛰️'} ${res.score}`);
     $('res-stats').innerHTML = stats.map((t) => `<span class="pill">${t}</span>`).join('');
     const rw = $('res-rewards');
     rw.innerHTML = '';
@@ -266,10 +270,11 @@ export class Menus {
       el.textContent = `🔓 ${rewards.unlocked.icon}`;
       rw.appendChild(el);
     }
-    const next = WORLDS[res.worldIndex + 1];
-    const nextOk = !!next && (res.mode === 'sunday' || res.worldIndex + 1 < save.data.unlocked || next.alwaysOpen);
+    const list = worldsFor(res.mode), next = list[list.indexOf(res.worldIndex) + 1];
+    const nextOk = next !== undefined && worldOpen(res.mode, next, save.data.unlocked);
+    this.nextWorld = next;
     $('res-next').classList.toggle('hidden', !nextOk);
-    $('res-next').textContent = nextOk ? `▶ ${WORLDS[res.worldIndex + 1].icon}` : '▶';
+    $('res-next').textContent = nextOk ? `▶ ${WORLDS[next].icon}` : '▶';
     $('res-again').textContent = `🔄 ${w.icon}`;
     if (rewards.newStickers.length) setTimeout(() => audio.sticker(), 400);
     this.show('results');

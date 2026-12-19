@@ -3,10 +3,11 @@ import { audio } from './audio.js';
 import { ITEMS, ITEM_ICONS } from './items.js';
 
 const $ = (id) => document.getElementById(id);
-const SPEEDO_MAX = 320; // km/h at the end of the dial
-const KMH = 6.5; // game speed (m/s) to a racing-feel km/h
-export const PLACE_ICON = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣'];
-const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'];
+// [km/h at the end of the dial, game speed (m/s) to a racing-feel km/h]
+const DIAL = { motor: [320, 6.5], cycle: [120, 2.3], ski: [200, 3.6] };
+const SCORE_ICON = { cycle: '⛰️', ski: '🚩' };
+export const PLACE_ICON = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟'];
+const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th', '10th'];
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
 
 export function fmtTime(t) {
@@ -52,7 +53,7 @@ export class Hud {
     this.cache = {};
     this.el.place.classList.toggle('hidden', !race.cfg.ranked);
     this.el.time.classList.toggle('hidden', mode === 'sunday');
-    this.el.bonks.classList.toggle('hidden', mode !== 'battle' || !race.cfg.bonking);
+    this.el.bonks.classList.toggle('hidden', !race.cfg.sport && (mode !== 'battle' || !race.cfg.bonking));
     this.el.stars.classList.toggle('hidden', mode === 'battle');
     $('hud-progress').classList.toggle('hidden', mode === 'battle');
     this.dots.forEach((d) => d.remove());
@@ -80,8 +81,9 @@ export class Hud {
     else this.set('time', `⏱ ${fmtTime(race.time)}`);
     this.set('coins', `🪙 ${race.coins}`);
     this.set('stars', `⭐ ${race.stars}`);
-    this.set('bonks', `💥 ${race.bonks}`);
-    const kmh = Math.round(p.speed * KMH), frac = Math.min(1, kmh / SPEEDO_MAX);
+    this.set('bonks', cfg.sport ? `${SCORE_ICON[cfg.mode]} ${race.score}` : `💥 ${race.bonks}`);
+    const [dialMax, scale] = DIAL[cfg.mode] || DIAL.motor;
+    const kmh = Math.round(p.speed * scale), frac = Math.min(1, kmh / dialMax);
     if (this.cache.kmh !== kmh) {
       this.cache.kmh = kmh;
       const s = this.speedo;

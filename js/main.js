@@ -4,10 +4,10 @@ import { Input } from './input.js';
 import { Hud } from './hud.js';
 import { audio } from './audio.js';
 import { save } from './save.js';
-import { WORLDS, MENU_MUSIC } from './worlds.js';
+import { WORLDS, CORE_WORLDS, MENU_MUSIC } from './worlds.js';
 import { STICKERS, lookFromSave } from './rewards.js';
 import { Race } from './race.js';
-import { Menus } from './menus.js';
+import { Menus, RIDE_TABS } from './menus.js';
 
 const stage = new Stage(document.getElementById('game'));
 const showroom = new Showroom();
@@ -21,21 +21,23 @@ function applyResults(res) {
   const give = (id) => { if (!d.stickers.includes(id)) { d.stickers.push(id); newStickers.push(id); } };
   let bonus = 0, unlocked = null;
   if (res.stickerFound) give(`${w.id}-hidden`);
-  if (res.mode === 'race' || res.mode === 'kart') {
+  if (['race', 'kart', 'cycle', 'ski'].includes(res.mode)) {
     bonus = [25, 18, 12, 8, 6, 5][res.place - 1] ?? 5;
     if (res.mode === 'kart') {
       give('kart');
       if (res.place === 1) give('kartwin');
       if (res.itemHits >= 5) give('itemhit5');
     }
+    if (res.mode === 'cycle') { give('cycle'); if (res.place === 1) give('cyclewin'); }
+    if (res.mode === 'ski') { give('ski'); if (res.score >= 20) give('gates20'); }
     give(`${w.id}-finish`);
     if (res.place <= 3) {
       give(`${w.id}-podium`);
-      if (res.worldIndex === d.unlocked - 1 && d.unlocked < WORLDS.length) { d.unlocked++; unlocked = WORLDS[d.unlocked - 1]; }
+      if (res.worldIndex === d.unlocked - 1 && d.unlocked < CORE_WORLDS.length) { d.unlocked++; unlocked = WORLDS[d.unlocked - 1]; }
     }
     if (res.place === 1) give(`${w.id}-win`);
     d.best[w.id] = Math.min(d.best[w.id] || 99, res.place);
-    if (WORLDS.every((x) => d.stickers.includes(`${x.id}-win`))) give('champ');
+    if (CORE_WORLDS.every((x) => d.stickers.includes(`${x.id}-win`))) give('champ');
   } else if (res.mode === 'sunday') {
     bonus = 10;
     give('sunday');
@@ -131,6 +133,7 @@ const app = {
     this.last = { mode, worldIndex };
     document.body.classList.toggle('auto-go', this.race.cfg.autoGo);
     document.body.classList.toggle('kart', this.race.cfg.kart);
+    document.body.classList.toggle('sport', this.race.cfg.sport);
     menus.hideAll();
     hud.show();
     audio.musicStart(world);
@@ -182,9 +185,9 @@ const app = {
     if (this.state === 'garage') showroom.setLook(this.garageLook());
   },
 
-  // The garage shows a kart on the turntable while the kart tab is open.
+  // The turntable shows whichever kind of ride the open tab is about.
   garageLook(preview = {}) {
-    return lookFromSave(save.data, { vehicle: menus.tab === 'kart' ? 'kart' : 'bike', ...preview });
+    return lookFromSave(save.data, { vehicle: RIDE_TABS.includes(menus.tab) ? menus.tab : 'bike', ...preview });
   },
 
   previewLook(kind, id) {

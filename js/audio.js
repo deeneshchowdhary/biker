@@ -119,6 +119,38 @@ class AudioEngine {
   splat() { this.noise(0.25, { freq: 500, slide: 150, vol: 0.25 }); this.tone(180, 0.25, { type: 'sine', slide: 70, vol: 0.2 }); }
   boingThrow() { this.tone(200, 0.3, { type: 'triangle', slide: 600, vol: 0.2, vib: 12 }); }
 
+  // ---- Pedal Tour and Ski Race
+  gate(combo) { const f = 660 * Math.pow(2, Math.min(combo - 1, 11) / 12); this.tone(f, 0.1, { type: 'triangle', vol: 0.16 }); this.tone(f * 1.5, 0.18, { type: 'triangle', vol: 0.14, at: 0.07 }); }
+
+  // The tick-tick-tick of a bicycle coasting.
+  freewheel(speed, dt) {
+    if (speed > 2 && Math.random() < dt * Math.min(22, speed * 1.4)) this.noise(0.02, { filter: 'highpass', freq: 4500, vol: 0.06 });
+  }
+
+  // Rushing air (0..1), plus the hiss of skis carving (0..1).
+  wind(level, carve = 0) {
+    const c = this.ctx;
+    if (!c) return;
+    if (!this.windNode) {
+      const src = c.createBufferSource();
+      src.buffer = this.noiseBuf; src.loop = true;
+      const f = c.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 0.7;
+      const g = c.createGain(); g.gain.value = 0;
+      src.connect(f); f.connect(g); g.connect(this.sfx);
+      src.start();
+      this.windNode = { src, f, g };
+    }
+    const t = c.currentTime;
+    this.windNode.g.gain.setTargetAtTime(level * level * 0.12 + carve * 0.12, t, 0.08);
+    this.windNode.f.frequency.setTargetAtTime(300 + level * 700 + carve * 2200, t, 0.08);
+  }
+
+  windStop() {
+    if (!this.windNode) return;
+    this.windNode.src.stop();
+    this.windNode = null;
+  }
+
   // Tyre squeal while drifting (level 0..1).
   squeal(level) {
     const c = this.ctx;
@@ -265,6 +297,7 @@ class AudioEngine {
   engineStop() {
     this.crowdStop();
     this.squealStop();
+    this.windStop();
     const e = this.eng;
     if (!e) return;
     const t = this.ctx.currentTime;
@@ -318,6 +351,7 @@ class AudioEngine {
     if (this.crowdNode) this.crowdNode.g.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
     if (this.eng) this.eng.g.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
     if (this.squealNode) this.squealNode.g.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
+    if (this.windNode) this.windNode.g.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
   }
 
   speak(text) {

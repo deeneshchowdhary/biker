@@ -8,6 +8,12 @@ const _v = new THREE.Vector3();
 export const GRAVITY = 18;
 export const SWING_TIME = 0.38;
 
+// Cyclists and skiers slow down uphill and fly downhill. A ski run's steady drop counts as level.
+export function slopeFactor(race, d) {
+  if (!race.cfg.sport) return 1;
+  return clamp(1 - (race.track.gradeAt(d) + race.track.drop) * 2.4, 0.62, 1.35);
+}
+
 export class Racer {
   constructor(look) {
     this.look = look;
@@ -22,6 +28,7 @@ export class Racer {
     // Kart Party power-ups.
     this.item = null; this.rolling = 0; this.useT = 0;
     this.rainbow = 0; this.shield = 0; this.magnet = 0; this.popped = false;
+    this.slip = false; this.pedalling = true;
     this.trick = 0; this.driftT = 0; this.driftDir = 0; this.driftYaw = 0;
   }
 
@@ -111,9 +118,11 @@ export class Racer {
     b.lean.position.y = this.jumpY + (this.spin > 0 ? Math.sin((this.spin / this.spinDur) * Math.PI) * 0.6 : 0);
     b.lean.rotation.set(Math.atan(slope) + air, ry, rz);
     const s = 1 / (1 + this.jumpY * 0.35);
+    b.shadow.rotation.x = -Math.PI / 2 + Math.atan(slope);
     b.shadow.scale.set(s * (b.shadowScale?.[0] ?? 1), s * (b.shadowScale?.[1] ?? 1), 1);
     for (const w of b.wheels) w.rotation.x -= (this.speed * dt) / (w.userData.r || b.wheelR);
     if (b.steer) for (const p of b.steer) p.rotation.y = clamp(-this.vx * 0.3, -0.45, 0.45);
+    b.animate?.(this, dt);
     const n = b.noodle;
     if (this.swing > 0) {
       const a = Math.sin((1 - this.swing / SWING_TIME) * Math.PI);
@@ -138,7 +147,7 @@ export class Racer {
 export class Player extends Racer {
   constructor(look) {
     super(look);
-    const stats = look.vehicle === 'kart' ? shopItem('kart', look.kart) : shopItem('bike', look.bike);
+    const stats = shopItem(look.vehicle, look[look.vehicle]);
     this.stats = { speed: stats.speed ?? 1, accel: stats.accel ?? 1, boost: stats.boost ?? 1 };
     this.boostMeter = 1 / 3;
     this.offroad = false;
@@ -156,7 +165,9 @@ export class Player extends Racer {
     const racing = race.state === 'racing';
     const go = racing && (cfg.autoGo || inp.held.go);
     this.throttle = go;
-    let maxV = cfg.maxSpeed * this.stats.speed;
+    this.pedalling = go;
+    let maxV = cfg.maxSpeed * this.stats.speed * slopeFactor(race, this.d);
+    if (this.slip) maxV *= 1.06;
     if (!racing) maxV = Math.max(0, 16 - (race.endT || 0) * 3); // coast after the finish line, then roll to a stop
     if (this.boostT > 0) maxV *= 1.4;
     if (this.rainbow > 0) maxV *= 1.2;
