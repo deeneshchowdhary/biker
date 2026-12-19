@@ -94,8 +94,15 @@
 
   <!-- Screens -->
   <section id="screen-title" class="screen title">
-    <h1 id="logo" class="logo"><span>Bonk</span><span>Bikers</span></h1>
-    <div class="hero-bike">🏍️💨</div>
+    <!-- One slanted panel per kind of race; main.js fills in the 3D racers. -->
+    <div class="panels" aria-hidden="true">
+      <div class="panel-strip moto"><img class="racer" data-splash="bike" alt=""></div>
+      <div class="panel-strip gokart"><img class="racer" data-splash="kart" alt=""></div>
+      <div class="panel-strip pedal"><img class="racer" data-splash="cycle" alt=""></div>
+      <div class="panel-strip snowy"><img class="racer" data-splash="snow" alt=""></div>
+    </div>
+    <h1 id="logo" class="logo"><span>Bonk</span> <span>Bikers</span></h1>
+    <div class="spacer"></div>
     <button id="btn-start" class="big-btn pulse">▶ Play</button>
   </section>
 
@@ -106,13 +113,13 @@
       <button id="gate-settings" class="gate pill"><span class="fill"></span><span class="txt">⚙️ Grown-ups: hold</span></button>
     </header>
     <div class="tiles">
+      <button class="tile race" data-mode="race"><span class="deco"></span><span class="tag">6 motorbikes</span><img class="ride" data-ride="bike" alt=""><span class="lbl">Race Day</span></button>
+      <button class="tile kart" data-mode="kart"><span class="deco"></span><span class="tag">8 karts · power-ups</span><img class="ride" data-ride="kart" alt=""><span class="lbl">Kart Party</span></button>
+      <button class="tile cycle" data-mode="cycle"><span class="deco"></span><span class="tag">10 riders · big hills</span><img class="ride" data-ride="cycle" alt=""><span class="lbl">Pedal Tour</span></button>
+      <button class="tile ski" data-mode="ski"><span class="deco"></span><span class="tag">6 skiers · slalom</span><img class="ride" data-ride="snow" alt=""><span class="lbl">Ski Race</span></button>
       <button class="tile sunday" data-mode="sunday"><span class="deco"></span><span class="tag">Ages 4–5 · no losing</span><span class="ico">🌼</span><span class="lbl">Sunday Ride</span></button>
-      <button class="tile race" data-mode="race"><span class="deco"></span><span class="tag">6 riders</span><span class="ico">🏁</span><span class="lbl">Race Day</span></button>
-      <button class="tile kart" data-mode="kart"><span class="deco"></span><span class="tag">New! · 8 karts</span><span class="ico">🏎️</span><span class="lbl">Kart Party</span></button>
-      <button class="tile cycle" data-mode="cycle"><span class="deco"></span><span class="tag">New! · 10 riders</span><span class="ico">🚴</span><span class="lbl">Pedal Tour</span></button>
-      <button class="tile ski" data-mode="ski"><span class="deco"></span><span class="tag">New! · Downhill</span><span class="ico">⛷️</span><span class="lbl">Ski Race</span></button>
       <button class="tile battle" data-mode="battle"><span class="deco"></span><span class="tag">90 sec</span><span class="ico">💥</span><span class="lbl">Bonk Battle</span></button>
-      <button id="btn-garage" class="tile garage"><span class="deco"></span><span class="ico">🏍️</span><span class="lbl">Garage</span></button>
+      <button id="btn-garage" class="tile garage"><span class="deco"></span><span class="ico">🔧</span><span class="lbl">Garage</span></button>
       <button id="btn-stickers" class="tile stickers"><span class="deco"></span><span class="ico">📒</span><span class="lbl">Stickers</span></button>
     </div>
   </section>

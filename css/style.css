@@ -147,13 +147,44 @@ h2 { margin: 0; font-size: 34px; font-weight: 900; color: #fff; text-shadow: 0 3
 
 .title { align-items: center; justify-content: center; gap: 22px; }
 .logo {
-  margin: 0; text-align: center; font-size: clamp(64px, 12vw, 150px); font-weight: 900; line-height: 0.9;
-  color: #fff; transform: rotate(-4deg); letter-spacing: 2px;
+  margin: 0; text-align: center; font-size: clamp(52px, min(11.5vw, 20vh), 150px); font-weight: 900; line-height: 1;
+  color: #fff; transform: rotate(-3deg); letter-spacing: 2px; white-space: nowrap;
 }
-.logo span { display: block; text-shadow: 0 6px 0 var(--pink), 0 12px 0 rgba(0, 0, 0, 0.15); }
+.logo span { text-shadow: 0 6px 0 var(--pink), 0 12px 0 rgba(0, 0, 0, 0.15); }
 .logo span:last-child { color: var(--yellow); text-shadow: 0 6px 0 var(--blue), 0 12px 0 rgba(0, 0, 0, 0.15); }
-.hero-bike { font-size: 96px; animation: ride 1.2s ease-in-out infinite alternate; }
-@keyframes ride { from { transform: translateX(-30px) rotate(-3deg); } to { transform: translateX(30px) rotate(3deg); } }
+.title > * { position: relative; }
+.title .big-btn { margin-bottom: 2vh; border: 5px solid #fff; }
+
+/* Splash: four slanted comic panels, one per kind of race */
+.title .panels { position: absolute; inset: 0 -6vw; display: flex; gap: 8px; background: #fff; transform: skewX(-8deg); }
+.panel-strip { position: relative; flex: 1; overflow: hidden; display: grid; place-items: center; animation: panel-in 0.55s cubic-bezier(0.2, 1.3, 0.5, 1) backwards; }
+/* The outer panels run off the screen edges, so nudge their racers inwards. */
+.panel-strip:first-child { flex: 1.2; padding-left: 5vw; }
+.panel-strip:last-child { flex: 1.2; padding-right: 5vw; }
+.panel-strip:nth-child(2) { animation-delay: 0.1s; padding-right: 3vw; }
+.panel-strip:nth-child(3) { animation-delay: 0.2s; }
+.panel-strip:nth-child(4) { animation-delay: 0.3s; }
+@keyframes panel-in { from { transform: translateY(100%); } }
+/* Speed lines rushing past each racer */
+.panel-strip::before {
+  content: ''; position: absolute; inset: 30% -60%; opacity: 0.55; animation: rush 0.5s linear infinite;
+  background:
+    linear-gradient(90deg, transparent 20%, #fff 20% 55%, transparent 55%) 0 18% / 220px 5px repeat-x,
+    linear-gradient(90deg, transparent 40%, #fff 40% 70%, transparent 70%) 60px 46% / 220px 4px repeat-x,
+    linear-gradient(90deg, transparent 10%, #fff 10% 40%, transparent 40%) 120px 74% / 220px 5px repeat-x;
+}
+@keyframes rush { to { transform: translateX(-220px); } }
+.panel-strip .racer {
+  position: relative; width: min(29vw, 64vh); max-width: none; margin-top: 4vh; transform: skewX(8deg);
+  filter: drop-shadow(0 10px 0 rgba(0, 0, 0, 0.16)); animation: racer 0.9s ease-in-out infinite alternate;
+}
+.panel-strip:nth-child(even) .racer { animation-duration: 0.75s; animation-delay: -0.3s; }
+@keyframes racer { from { transform: skewX(8deg) translate(-1.2vw, 5px) rotate(-2deg); } to { transform: skewX(8deg) translate(1.2vw, -7px) rotate(2deg); } }
+.panel-strip.moto { background: linear-gradient(#59b4ff 0 58%, #67bb44 58% 62%, #62626c 62%); }
+.panel-strip.gokart { background: repeating-conic-gradient(#1d1d2b 0 25%, #fff 0 50%) 0 62% / 36px 36px repeat-x, linear-gradient(#ffb03a, #ff5a3c 62%, #62626c 62%); }
+.panel-strip.pedal { background: linear-gradient(transparent 60%, #6ccb52 60% 63%, #73737c 63%), radial-gradient(ellipse 90% 26% at 20% 62%, #8f6bd9 0 70%, transparent 71%), radial-gradient(ellipse 90% 34% at 95% 64%, #a583ea 0 70%, transparent 71%), linear-gradient(#59b8ff, #c9efff 60%); }
+.panel-strip.snowy { background: linear-gradient(174deg, transparent 60%, #fff 60.3%), radial-gradient(#fff 13%, transparent 15%) 0 0 / 52px 52px, radial-gradient(#fff 8%, transparent 10%) 26px 26px / 52px 52px, linear-gradient(#2f6fe0, #8fc8ff 70%); }
+@media (prefers-reduced-motion: reduce) { .panel-strip, .panel-strip::before, .panel-strip .racer { animation: none; } }
 
 .big-btn {
   font-size: 44px; font-weight: 900; padding: 18px 44px; border-radius: 999px; min-width: 120px; min-height: 88px;
@@ -173,8 +204,8 @@ h2 { margin: 0; font-size: 34px; font-weight: 900; color: #fff; text-shadow: 0 3
 .mini-logo span:last-child { color: var(--yellow); text-shadow: 0 4px 0 var(--blue), 0 7px 0 rgba(0, 0, 0, 0.12); }
 
 .tiles {
-  flex: 1; display: grid; grid-template-columns: 1fr 1fr 1fr 1fr 0.8fr; grid-template-rows: 1fr 1fr; gap: 16px; min-height: 0;
-  grid-template-areas: "sunday race kart cycle garage" "sunday battle kart ski stickers";
+  flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: 1.5fr 1fr; gap: 16px; min-height: 0;
+  grid-template-areas: "race kart cycle ski" "sunday battle garage stickers";
 }
 .tile.sunday { grid-area: sunday; } .tile.race { grid-area: race; } .tile.kart { grid-area: kart; }
 .tile.battle { grid-area: battle; } .tile.garage { grid-area: garage; } .tile.stickers { grid-area: stickers; }
@@ -194,6 +225,10 @@ h2 { margin: 0; font-size: 34px; font-weight: 900; color: #fff; text-shadow: 0 3
 }
 .tile .deco { position: absolute; inset: 0; z-index: -2; }
 .tile .ico { font-size: clamp(54px, 11vh, 100px); text-shadow: none; filter: drop-shadow(0 8px 0 rgba(0, 0, 0, 0.2)); animation: bob 2.6s ease-in-out infinite; }
+.tile .ride { width: 112%; max-width: none; max-height: 66%; object-fit: contain; min-height: 0; filter: drop-shadow(0 8px 0 rgba(0, 0, 0, 0.18)); animation: bob 2.6s ease-in-out infinite; }
+.tile:nth-child(2) .ride { animation-delay: -0.6s; }
+.tile:nth-child(3) .ride { animation-delay: -1.2s; }
+.tile:nth-child(4) .ride { animation-delay: -1.8s; }
 .tile:nth-child(2) .ico { animation-delay: -0.5s; }
 .tile:nth-child(3) .ico { animation-delay: -1s; }
 .tile:nth-child(4) .ico { animation-delay: -1.5s; }
@@ -207,7 +242,6 @@ h2 { margin: 0; font-size: 34px; font-weight: 900; color: #fff; text-shadow: 0 3
 }
 
 /* Sunday Ride: sunny sky, sun and rolling hills */
-.tile.sunday .ico { font-size: clamp(80px, 18vh, 150px); }
 .tile.sunday .lbl { background: rgba(30, 110, 40, 0.45); }
 .sunday .deco {
   background:
@@ -231,9 +265,7 @@ h2 { margin: 0; font-size: 34px; font-weight: 900; color: #fff; text-shadow: 0 3
   box-shadow: 0 4px 0 rgba(0, 0, 0, 0.18);
 }
 /* Kart Party: sunset racetrack with a chequered band and floating gift boxes */
-.tile.kart .ico { font-size: clamp(80px, 18vh, 150px); }
 .tile.kart .lbl { background: rgba(140, 30, 10, 0.4); }
-.tile.kart .tag { background: #fff36b; }
 /* The body also gets a kart class while racing, so these must name the tile. */
 .tile.kart .deco {
   background:
@@ -252,7 +284,6 @@ h2 { margin: 0; font-size: 34px; font-weight: 900; color: #fff; text-shadow: 0 3
   opacity: 0.9; animation: bob 2s ease-in-out infinite;
 }
 /* Pedal Tour: green hills, snowy peaks and a winding road */
-.tile.cycle .tag, .tile.ski .tag { background: #fff36b; }
 .tile.cycle .deco {
   background:
     radial-gradient(circle at 18% 20%, #fff3a6 0 8%, #ffd23f 8.5% 11%, transparent 11.5%),

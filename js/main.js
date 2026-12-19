@@ -93,9 +93,32 @@ const app = {
     this.goMenu();
   },
 
+  // The home screen tiles show the player's own rides.
+  menuArt() {
+    document.querySelectorAll('[data-ride]').forEach((img) => {
+      const look = lookFromSave(save.data, { vehicle: img.dataset.ride });
+      img.src = showroom.thumbnail(stage.renderer, look, true);
+    });
+  },
+
+  // The splash screen has one racer per sport, in colours that stand out on its panel.
+  splashArt() {
+    const LOOKS = {
+      bike: { bike: 'superbike', color: 0xe8413b, helmet: 0xffd60a, jersey: 0xe8413b },
+      kart: { kart: 'zoomer', color: 0x2f7cf6, helmet: 0xf5f5f5, jersey: 0x34c759 },
+      cycle: { cycle: 'road', color: 0xe8413b, helmet: 0xf5f5f5, jersey: 0xffc61a },
+      snow: { snow: 'skis', color: 0xff9500, helmet: 0xe8413b, jersey: 0x9b59ff },
+    };
+    document.querySelectorAll('[data-splash]').forEach((img) => {
+      const vehicle = img.dataset.splash;
+      img.src = showroom.thumbnail(stage.renderer, { pet: 'none', ...LOOKS[vehicle], vehicle }, true);
+    });
+  },
+
   goMenu() {
     this.endRace();
     this.state = 'menu';
+    this.menuArt();
     menus.show('menu');
     if (!audio.seq) audio.musicStart(MENU_MUSIC);
   },
@@ -201,6 +224,7 @@ const app = {
 
 const menus = new Menus(app);
 app.applySettings();
+app.splashArt();
 menus.show('title');
 
 document.addEventListener('visibilitychange', () => { if (document.hidden) app.pause(); });

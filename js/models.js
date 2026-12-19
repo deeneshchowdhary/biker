@@ -672,7 +672,7 @@ function cyclistParts(suit, helmet) {
     P(dome(0.2, 14, 6), helmet, { y: hy + 0.02, z: hz + 0.02, sz: 1.3 }),
     P(box(0.26, 0.06, 0.05), 0x1d2238, { y: hy + 0.01, z: hz - 0.145 }),
   ];
-  for (const x of [-0.07, 0, 0.07]) parts.push(P(box(0.03, 0.03, 0.34), DARK, { x, y: hy + 0.2 - Math.abs(x) * 0.5, z: hz + 0.03 }));
+  for (const x of [-0.07, 0, 0.07]) parts.push(P(box(0.03, 0.03, 0.2), DARK, { x, y: hy + 0.2 - Math.abs(x) * 0.5, z: hz + 0.03 }));
   for (const s of [-1, 1]) {
     const a = [s * 0.17, sh[1], sh[2]], e = [s * 0.25, 1.1, -0.36], h = [s * 0.2, 0.98, -0.56];
     parts.push(cap(a, e, 0.06, suit), cap(e, h, 0.045, SKIN), P(sph(0.06, 8, 6), DARK, { x: h[0], y: h[1], z: h[2] }));

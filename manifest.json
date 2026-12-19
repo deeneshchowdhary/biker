@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Bonk Bikers",
   "short_name": "Bonk Bikers",
-  "description": "A silly, kid-friendly motorbike racer.",
+  "description": "Silly, kid-friendly races: motorbikes, karts, bicycles and skis.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

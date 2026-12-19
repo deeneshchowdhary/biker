@@ -231,14 +231,13 @@ export class Showroom {
     this.turntable.rotation.y = this.t * 0.6;
   }
 
-  // A small transparent picture of a bike for the garage list (cached per look).
-  thumbnail(renderer, look) {
-    const key = JSON.stringify(look);
+  // A transparent picture of a ride, cached per look: small for the garage list, big for the menus.
+  thumbnail(renderer, look, big = false) {
+    const key = JSON.stringify(look) + big;
     if (this.thumbs?.has(key)) return this.thumbs.get(key);
-    const W = 240, H = 160;
-    if (!this.rt) {
+    const W = big ? 660 : 240, H = big ? 440 : 160;
+    if (!this.thumbs) {
       this.thumbs = new Map();
-      this.rt = new THREE.WebGLRenderTarget(W, H, { samples: 4 });
       this.thumbScene = new THREE.Scene();
       this.thumbScene.add(new THREE.HemisphereLight(0xffffff, 0x99bb88, 2.0));
       const sun = new THREE.DirectionalLight(0xffffff, 1.8);
@@ -254,6 +253,9 @@ export class Showroom {
         this.lut[i] = Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055));
       }
     }
+    const rt = new THREE.WebGLRenderTarget(W, H, { samples: 4 });
+    this.thumbCam.fov = big ? 29 : 34;
+    this.thumbCam.updateProjectionMatrix();
     const bike = buildRide(look);
     if (look.vehicle === 'kart') bike.root.position.y = 0.15;
     bike.shadow.visible = false;
@@ -261,12 +263,13 @@ export class Showroom {
     this.thumbScene.add(bike.root);
     const prevColor = renderer.getClearColor(new THREE.Color()), prevAlpha = renderer.getClearAlpha();
     renderer.setClearColor(0x000000, 0);
-    renderer.setRenderTarget(this.rt);
+    renderer.setRenderTarget(rt);
     renderer.clear();
     renderer.render(this.thumbScene, this.thumbCam);
     const px = new Uint8Array(W * H * 4);
-    renderer.readRenderTargetPixels(this.rt, 0, 0, W, H, px);
+    renderer.readRenderTargetPixels(rt, 0, 0, W, H, px);
     renderer.setRenderTarget(null);
+    rt.dispose();
     renderer.setClearColor(prevColor, prevAlpha);
     bike.dispose();
     bike.root.removeFromParent();
