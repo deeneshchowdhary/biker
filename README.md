@@ -1,6 +1,6 @@
 # Bonk Bikers
 
-A kid-friendly 3D motorbike racer for ages 4–9, made with plain HTML, CSS and JavaScript plus [Three.js](https://threejs.org). There's no build step and no server. It's designed for Safari on iPad and iPad mini.
+A kid-friendly 3D racer for ages 4–9 (motorbikes, karts, bicycles, skis and kayaks), made with plain HTML, CSS and JavaScript plus [Three.js](https://threejs.org). There's no build step and no server. It's designed for Safari on iPad and iPad mini.
 
 ## Play it on your computer
 
@@ -30,8 +30,9 @@ Then open http://localhost:8000.
   Glowing ⏩ pads give a quick boost. Hold a hard turn to charge drift sparks (blue, then orange) and let go for a mini-turbo. Every ramp gives a spin and a little boost on landing. Kart Party shares Race Day's world unlocks: a top-3 finish opens the next world.
 - **🚴 Pedal Tour:** a 10-rider bicycle road race over big hills. Climbs are slow and descents are fast. Ride close behind someone for a slipstream that refills your sprint (⚡). Be among the first three under a ⛰️ summit or 🟢 sprint arch to win points and coins. Has its own world, Tour Mountains, and can also be ridden in the Race Day worlds you've unlocked.
 - **⛷️ Ski Race:** 6 racers downhill with no pedal or throttle: gravity does the work. Ski between the flags to build a 🚩 combo; every 5 in a row gives a speed boost. Ramps give spins. Three runs, all open: Sunny Slopes, Twilight Run and Giant Mountain (the steepest).
+- **🛶 Kayak Race:** 6 boats racing down a river, which is the course itself. Hold GO to paddle; let go and the current still carries you along slowly. Paddle between the hanging slalom poles to build a 🚩 combo, like a real canoe slalom (every 5 in a row gives a boost). Wave ramps in the rapids give a spin and a splash; whirlpools push you sideways. Three rivers, all open: Duck Creek 🦆 (gentle, with ducks and buoys), Jungle River 🐊 (crocodiles swim across, waterfalls) and Canyon Rapids 🏜️ (fastest current, most rapids, tall red rock walls).
 
-In both, a golden crown floats over whoever is leading.
+In Pedal Tour, Ski Race and Kayak Race, a golden crown floats over whoever is leading.
 
 ## Worlds
 
@@ -41,7 +42,7 @@ Each world has its own scenery, hazards, puddles (mud, chocolate, swamp, ice, ne
 
 ## Grown-up settings
 
-The garage has tabs for karts 🏎️ (Zoomer, Bumper, Monster, Rocket Kart), bicycles 🚲 (Roadie, Fat Tyre, Aero) and snow rides 🎿 (Skis, Sled, Snowboard). They all share one colour and helmet.
+The garage has tabs for karts 🏎️ (Zoomer, Bumper, Monster, Rocket Kart), bicycles 🚲 (Roadie, Fat Tyre, Aero) snow rides 🎿 (Skis, Sled, Snowboard) and boats 🛶 (Kayak, Raft, Canoe, Duck Boat). They all share one colour and helmet.
 
 On the main menu, **hold ⚙️ for 3 seconds**. Settings: tilt steering (and flip direction), steering helper, auto-go, rival speed (Easy/Normal/Hard), bonking on/off, volume, music, voice cues, a play timer ("The bikes need a nap!"), an FPS meter and progress reset.
 
@@ -62,13 +63,13 @@ Tap the title logo 5 times to toggle the FPS meter.
 |---|---|
 | `js/main.js` | Startup, main loop, screen flow, rewards |
 | `js/race.js` | One race session: countdown, bonking, finish, camera |
-| `js/road.js` | Curving, hilly road built from 6 m segments; chunked so off-screen parts are skipped; instanced scenery; sea and cliffs for coastal worlds; steady downhill for ski runs |
+| `js/road.js` | Curving, hilly road built from 6 m segments; chunked so off-screen parts are skipped; instanced scenery; sea and cliffs for coastal worlds; steady downhill for ski runs and rivers |
 | `js/player.js` | Shared rider physics, plus the player's steering, speed and boost |
 | `js/rivals.js` | AI riders: rubber banding, lane changes, dodging, bonk attempts |
 | `js/obstacles.js` | Hazards, puddles, ramps, coins, stars, hidden sticker |
 | `js/items.js` | Kart Party: gift boxes, item roulette, boost pads, honey, balls, shields, rainbow |
-| `js/sports.js` | Pedal Tour and Ski Race: slalom gates, sprint and summit arches, slipstream, leader's crown |
-| `js/models.js` | All 3D models (bikes, karts, bicycles, skis, riders, pets, scenery, hazards, power-ups), built from code |
+| `js/sports.js` | Pedal Tour, Ski Race and Kayak Race: slalom gates (hanging ones over rivers), sprint and summit arches, slipstream, leader's crown |
+| `js/models.js` | All 3D models (bikes, karts, bicycles, skis, kayaks, riders, pets, scenery, hazards, power-ups), built from code |
 | `js/worlds.js` | World themes |
 | `js/scene.js` | Renderer, lights, fog, confetti, garage showroom, auto resolution drop |
 | `js/input.js` | Multi-touch buttons, tilt, keyboard |

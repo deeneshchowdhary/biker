@@ -4,8 +4,8 @@ import { ITEMS, ITEM_ICONS } from './items.js';
 
 const $ = (id) => document.getElementById(id);
 // [km/h at the end of the dial, game speed (m/s) to a racing-feel km/h]
-const DIAL = { motor: [320, 6.5], cycle: [120, 2.3], ski: [200, 3.6] };
-const SCORE_ICON = { cycle: '⛰️', ski: '🚩' };
+const DIAL = { motor: [320, 6.5], cycle: [120, 2.3], ski: [200, 3.6], kayak: [40, 0.9] };
+export const SCORE_ICON = { cycle: '⛰️', ski: '🚩', kayak: '🚩' };
 export const PLACE_ICON = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟'];
 const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th', '10th'];
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');

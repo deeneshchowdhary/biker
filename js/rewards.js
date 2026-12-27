@@ -28,6 +28,12 @@ export const SHOP = {
     { id: 'sled', name: 'Sled', price: 120, speed: 1.03, accel: 1.1 },
     { id: 'board', name: 'Snowboard', price: 280, speed: 1.06, accel: 1.06 },
   ],
+  kayak: [
+    { id: 'kayak', name: 'Kayak', price: 0, speed: 1.0, accel: 1.0 },
+    { id: 'raft', name: 'Raft', price: 100, speed: 0.98, accel: 1.15 },
+    { id: 'canoe', name: 'Canoe', price: 180, speed: 1.04, accel: 1.04 },
+    { id: 'duck', name: 'Duck Boat', price: 300, speed: 1.06, accel: 1.06, boost: 1.15 },
+  ],
   color: [
     { id: 'red', hex: 0xe8413b, price: 0 },
     { id: 'blue', hex: 0x2f7cf6, price: 30 },
@@ -73,6 +79,7 @@ export function lookFromSave(data, preview = {}) {
     kart: e.kart,
     cycle: e.cycle,
     snow: e.snow,
+    kayak: e.kayak,
     vehicle: preview.vehicle ?? 'bike',
     color: shopItem('color', e.color).hex,
     helmet: shopItem('helmet', e.helmet).hex,
@@ -97,6 +104,9 @@ const WORLD_STICKERS = {
   slopes: ['🎿', '☃️', '🌲', '🧣'],
   twilight: ['🌠', '🔥', '🛷', '🦊'],
   giant: ['🗻', '🧊', '🏂', '🦅'],
+  creek: ['🐸', '🌾', '🎣', '🐢'],
+  jungle: ['🐊', '🦜', '🐒', '🌴'],
+  canyon: ['🏜️', '🌊', '🦎', '🌵'],
 };
 
 export const STICKERS = [];
@@ -116,6 +126,8 @@ STICKERS.push(
   { id: 'cyclewin', icon: '👑' },
   { id: 'ski', icon: '⛷️' },
   { id: 'gates20', icon: '🚩' },
+  { id: 'kayak', icon: '🚣' },
+  { id: 'kayakwin', icon: '🐳' },
 );
 
 export const stickerIcon = (id) => (STICKERS.find((s) => s.id === id) || { icon: '❔' }).icon;

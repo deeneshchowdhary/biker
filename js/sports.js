@@ -1,7 +1,7 @@
-// Pedal Tour and Ski Race extras: slalom gates, sprint and summit banners,
+// Pedal Tour, Ski Race and Kayak Race extras: slalom gates, sprint and summit banners,
 // slipstreaming and the crown over the race leader.
 import * as THREE from 'three';
-import { MAT, MAT_SHINY, gateGeo, bannerGeo, crownGeo } from './models.js';
+import { MAT, MAT_SHINY, gateGeo, hangGateGeo, bannerGeo, crownGeo } from './models.js';
 import { ROAD_W as W } from './util.js';
 
 const GATE_W = 1.9; // half the gap between the flags
@@ -18,7 +18,7 @@ export class Sports {
     this.marks = []; // gates or banners, in road order
     this.combo = 0;
     this.slip = 0;
-    if (race.cfg.ski) this.addGates();
+    if (race.cfg.ski || race.cfg.kayak) this.addGates();
     else this.addBanners();
     this.crown = new THREE.Mesh(crownGeo(), MAT_SHINY);
     this.group.add(this.crown);
@@ -33,7 +33,14 @@ export class Sports {
   }
 
   addGates() {
-    const geos = [gateGeo(0xe63946, GATE_W), gateGeo(0x2f7cf6, GATE_W)];
+    const colors = [0xe63946, 0x2f7cf6], cache = new Map();
+    // Kayak gates hang from a wire across the river, so each sideways position needs its own model.
+    const geoFor = (k, x) => {
+      if (!this.race.cfg.kayak) x = 0;
+      const key = k % 2 + ':' + x;
+      if (!cache.has(key)) cache.set(key, this.race.cfg.kayak ? hangGateGeo(colors[k % 2], GATE_W, x * W) : gateGeo(colors[k % 2], GATE_W));
+      return cache.get(key);
+    };
     const busy = (d) => this.race.obs.items.some((o) => Math.abs(o.d - d) < 16);
     let x = 0, k = 0;
     for (let d = 150; d < this.track.length - 120; d += 75 + this.rng() * 30) {
@@ -41,7 +48,7 @@ export class Sports {
       while (busy(at) && at < d + 60) at += 6;
       // Swing from side to side, sometimes through the middle.
       x = x > 0.1 ? -0.5 : x < -0.1 ? (this.rng() < 0.3 ? 0 : 0.5) : this.rng() < 0.5 ? -0.5 : 0.5;
-      this.add(at, x, geos[k++ % 2], 'gate');
+      this.add(at, x, geoFor(k++, x), 'gate');
       d = at;
     }
   }
@@ -109,7 +116,7 @@ export class Sports {
 
   dispose() {
     this.crown.geometry.dispose();
-    for (const m of this.marks) m.mesh.geometry.dispose();
+    for (const g of new Set(this.marks.map((m) => m.mesh.geometry))) g.dispose();
     this.group.removeFromParent();
   }
 }

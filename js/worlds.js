@@ -20,6 +20,17 @@ const SKI_PROPS = [
   { m: 'mountain', every: 170, off: [150, 240], scale: [1.2, 2.2] },
 ];
 
+// What every kayak river shares: the road is water, with sandy edges, wave ramps for rapids and whirlpools.
+const RIVER = {
+  road: [0x2e9be0, 0x2b93d8], rumble: [0xf0dca0, 0xe2cc8c], line: 0x6cc8ff,
+  hills: 0, straights: 0.25, modes: ['kayak'], alwaysOpen: true,
+  ramp: [0xa8e4ff, 0xffffff, 0xffffff], puddle: { color: 0x1c6db5, effect: 'slip', ring: 0xe6f7ff },
+};
+const BANK_FANS = [
+  { m: 'crowd', aligned: true, every: 120, off: [12, 12], chance: 0.6 },
+  { m: 'crowd2', aligned: true, every: 160, off: [12.5, 12.5], chance: 0.6 },
+];
+
 export const WORLDS = [
   {
     id: 'farm', name: 'Farm Country', icon: '🚜', card: '#6fcf4a',
@@ -262,6 +273,61 @@ export const WORLDS = [
     hazards: [{ m: 'boulder', w: 2 }, { m: 'snowman', w: 2 }, { m: 'penguin', w: 2, move: 'slide' }],
     music: { bpm: 138, root: 62, scale: 'minor', lead: 'square' },
   },
+  {
+    // Kayak Race's gentle first river: meadows, cabins, reeds and lots of ducks.
+    id: 'creek', name: 'Duck Creek', icon: '🦆', card: '#4cb8e8',
+    sky: 0x9fdcff, fog: 0xcdeeff, fogNear: 100, fogFar: 420,
+    ...RIVER, ground: [0x6cc25a, 0x62b651], bank: 4, curve: 0.011, drop: 0.02, rampChance: 0.07, farOut: 300,
+    props: [
+      ...BANK_FANS,
+      { m: 'reeds', every: 8, off: [7.6, 11], scale: [0.8, 1.4] },
+      { m: 'tree', every: 14, off: [12, 50], scale: [0.8, 1.4] },
+      { m: 'flowers', every: 10, off: [8, 30], scale: [0.8, 1.4] },
+      { m: 'boat', every: 160, off: [8.4, 9.4], scale: [0.9, 1.1] },
+      { m: 'cabin', every: 260, off: [18, 34], scale: [0.9, 1.1] },
+      { m: 'cow', every: 120, off: [14, 36] },
+      { m: 'cloud', every: 80, off: [60, 260], y: [50, 85], scale: [1, 2.2] },
+      { m: 'balloon', every: 420, off: [50, 170], y: [25, 55], tint: [0xff4f8b, 0x3a86ff, 0xff8a3c] },
+      { m: 'mountain', every: 260, off: [180, 280], scale: [1.2, 2] },
+    ],
+    hazards: [{ m: 'duck', w: 3, move: 'cross' }, { m: 'log', w: 2 }, { m: 'buoy', w: 2, move: 'sway' }],
+    music: { bpm: 112, root: 62, scale: 'major', lead: 'triangle' },
+  },
+  {
+    // A warm jungle river with waterfalls, ferns and crocodiles that swim across.
+    id: 'jungle', name: 'Jungle River', icon: '🐊', card: '#2fae6a',
+    sky: 0xa6e6ff, fog: 0xc6f0dc, fogNear: 80, fogFar: 380,
+    ...RIVER, road: [0x26a3b8, 0x239aae], ground: [0x3fa64a, 0x379a42], bank: 7, curve: 0.014, drop: 0.03, rampChance: 0.12, farOut: 260,
+    props: [
+      ...BANK_FANS,
+      { m: 'fern', every: 7, off: [7.6, 24], scale: [0.8, 1.5] },
+      { m: 'palm', every: 9, off: [8.5, 34], scale: [1, 1.6] },
+      { m: 'bush', every: 12, off: [9, 30], scale: [0.8, 1.4] },
+      { m: 'rock', every: 40, off: [8, 30], scale: [0.6, 1.4] },
+      { m: 'waterfall', every: 330, off: [34, 48], scale: [0.9, 1.2] },
+      { m: 'dino', every: 700, off: [30, 45], scale: [0.8, 1] },
+      { m: 'volcano', every: 900, off: [120, 160], scale: [0.9, 1.2] },
+    ],
+    hazards: [{ m: 'croc', w: 3, move: 'cross' }, { m: 'log', w: 2 }, { m: 'boulder', w: 1 }],
+    music: { bpm: 122, root: 60, scale: 'minorPent', lead: 'triangle' },
+  },
+  {
+    // Fast white water between tall red rock walls, with the most rapids.
+    id: 'canyon', name: 'Canyon Rapids', icon: '🏜️', card: '#e0783c',
+    sky: 0x7fc4ff, fog: 0xffd9b0, fogNear: 90, fogFar: 400,
+    ...RIVER, road: [0x2f8fd6, 0x2b86cc], rumble: [0xb9a58c, 0xa8937a], ground: [0xd9925a, 0xcf8850],
+    bank: 14, curve: 0.016, drop: 0.05, rampChance: 0.22, farOut: 240, groundPlane: 0xc97f48,
+    props: [
+      ...BANK_FANS,
+      { m: 'rockwall', every: 10, off: [18, 30], scale: [1, 1.6], sy: [1, 2.2], tint: [0xd9774a, 0xc96a3e, 0xe89060, 0xb85a33] },
+      { m: 'rock', every: 22, off: [8, 22], scale: [0.6, 1.6] },
+      { m: 'waterfall', every: 450, off: [32, 40] },
+      { m: 'cloud', every: 90, off: [60, 260], y: [55, 90], scale: [1, 2.2] },
+      { m: 'mountain', every: 200, off: [160, 260], scale: [1.3, 2.2] },
+    ],
+    hazards: [{ m: 'boulder', w: 3 }, { m: 'log', w: 2 }, { m: 'buoy', w: 1, move: 'sway' }],
+    music: { bpm: 140, root: 57, scale: 'minor', lead: 'square' },
+  },
 ];
 
 // Worlds that Race Day unlocks one by one. Worlds with a modes list belong to those modes only.
@@ -271,7 +337,7 @@ export const CORE_WORLDS = WORLDS.filter((w) => !w.modes);
 export function worldsFor(mode) {
   const all = WORLDS.map((_, i) => i);
   const own = all.filter((i) => WORLDS[i].modes?.includes(mode));
-  return mode === 'ski' ? own : [...own, ...all.filter((i) => !WORLDS[i].modes)];
+  return mode === 'ski' || mode === 'kayak' ? own : [...own, ...all.filter((i) => !WORLDS[i].modes)];
 }
 
 export const worldOpen = (mode, i, unlocked) => mode === 'sunday' || i < unlocked || !!WORLDS[i].alwaysOpen;

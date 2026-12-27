@@ -814,7 +814,102 @@ export function buildSnow(look) {
   return finishRide(root, lean, { body, animate, shadowScale: [0.8, 0.85] });
 }
 
-const BUILDERS = { bike: buildBike, kart: buildKart, cycle: buildCycle, snow: buildSnow };
+// ---------------------------------------------------------------- kayaks and canoes
+
+const VEST = 0xff9d2e, PADDLE = 0x2b2b38, WOOD = 0xb97a43;
+
+// Every boat floats with its waterline at y = 0. seat: where the paddler's hips sit.
+const BOATS = {
+  kayak: { seat: [0.12, 0.15], hull: (C) => [
+    P(sph(1, 16, 10), C, { y: 0.06, sx: 0.4, sy: 0.2, sz: 1.55 }),
+    P(box(0.06, 0.03, 2.4), WHITE, { y: 0.255, z: 0.05 }),
+    P(new THREE.TorusGeometry(0.27, 0.045, 6, 16), DARK, { y: 0.24, z: 0.15, rx: HALF_PI, sy: 1.3 }),
+    P(cyl(0.26, 0.26, 0.04, 14), DARK, { y: 0.24, z: 0.15, sz: 1.3 }),
+  ] },
+  canoe: { seat: [0.22, 0.2], hull: (C) => [
+    P(new THREE.SphereGeometry(1, 16, 8, 0, Math.PI * 2, HALF_PI, HALF_PI), C, { y: 0.3, sx: 0.55, sy: 0.42, sz: 1.75 }),
+    P(new THREE.CircleGeometry(1, 16), 0x8a5a2f, { y: 0.26, rx: -HALF_PI, sx: 0.5, sy: 1.68 }),
+    P(new THREE.TorusGeometry(1, 0.035, 5, 24), WOOD, { y: 0.31, rx: HALF_PI, sx: 0.55, sy: 1.75 }),
+    P(box(1.0, 0.05, 0.14), WOOD, { y: 0.26, z: 0.2 }), P(box(0.9, 0.05, 0.12), WOOD, { y: 0.26, z: -0.85 }),
+    P(cone(0.08, 0.3, 6), C, { y: 0.38, z: -1.68 }), P(cone(0.08, 0.3, 6), C, { y: 0.38, z: 1.68 }),
+  ] },
+  raft: { seat: [0.24, 0.05], hull: (C) => [
+    P(new THREE.TorusGeometry(0.72, 0.24, 8, 20), C, { y: 0.14, rx: HALF_PI, sy: 1.35 }),
+    P(cyl(0.72, 0.72, 0.06, 18), 0x3a3a48, { y: 0.02, sz: 1.35 }),
+    ...[0, 1, 2, 3, 4, 5].map((k) => P(sph(0.05, 6, 4), WHITE, { x: Math.cos(k + 0.5) * 0.98, y: 0.3, z: Math.sin(k + 0.5) * 1.32 })),
+  ] },
+  duck: { seat: [0.12, 0.25], hull: (C) => [
+    P(sph(1, 16, 10), C, { y: 0.08, sx: 0.48, sy: 0.24, sz: 1.45 }),
+    P(new THREE.TorusGeometry(0.29, 0.05, 6, 16), DARK, { y: 0.27, z: 0.25, rx: HALF_PI, sy: 1.25 }),
+    P(cyl(0.28, 0.28, 0.04, 14), DARK, { y: 0.27, z: 0.25, sz: 1.25 }),
+    seg([0, 0.2, -1.05], [0, 0.7, -1.3], 0.2, 0xffd83a, true),
+    P(sph(0.24, 12, 8), 0xffd83a, { y: 0.82, z: -1.36 }),
+    P(box(0.22, 0.07, 0.24), 0xff8c1a, { y: 0.78, z: -1.62 }),
+    P(sph(0.045, 6, 4), DARK, { x: 0.12, y: 0.9, z: -1.53 }), P(sph(0.045, 6, 4), DARK, { x: -0.12, y: 0.9, z: -1.53 }),
+    P(cone(0.16, 0.4, 6), 0xffd83a, { y: 0.38, z: 1.4, rx: -1.0 }),
+  ] },
+};
+
+// A paddler in a life jacket. Returns the body parts and the arms-and-paddle parts, which swing together.
+function paddlerParts(seat, suit, helmet) {
+  const [hy, hz] = seat, sh = [0, hy + 0.55, hz - 0.08];
+  const body = [
+    P(sph(0.2, 12, 8), DARK, { y: hy + 0.05, z: hz, sy: 0.7 }),
+    cap([0, hy + 0.08, hz], sh, 0.18, suit),
+    P(box(0.44, 0.34, 0.34), VEST, { y: hy + 0.38, z: hz - 0.04 }),
+    P(box(0.46, 0.06, 0.36), WHITE, { y: hy + 0.3, z: hz - 0.04 }),
+    P(sph(0.17, 12, 10), SKIN, { y: sh[1] + 0.27, z: sh[2] - 0.02 }),
+    P(dome(0.2, 14, 6), helmet, { y: sh[1] + 0.3, z: sh[2] - 0.01, sz: 1.1 }),
+    P(box(0.3, 0.04, 0.12), helmet, { y: sh[1] + 0.3, z: sh[2] - 0.2 }),
+  ];
+  for (const s of [-1, 1]) body.push(
+    P(sph(0.045, 8, 6), WHITE, { x: s * 0.07, y: sh[1] + 0.29, z: sh[2] - 0.16, sz: 0.6 }),
+    P(sph(0.022, 6, 4), DARK, { x: s * 0.07, y: sh[1] + 0.29, z: sh[2] - 0.18 }),
+    cap([s * 0.12, hy + 0.04, hz - 0.05], [s * 0.14, hy + 0.04, hz - 0.55], 0.08, DARK),
+  );
+  // Arms and paddle, around a pivot at the chest (the group sits at the shoulders).
+  const arms = [seg([-1.05, 0, -0.3], [1.05, 0, -0.3], 0.05, PADDLE, true)];
+  for (const s of [-1, 1]) arms.push(
+    P(sph(0.16, 10, 6), s > 0 ? 0xffd23f : 0xff4f8b, { x: s * 1.2, z: -0.3, sx: 1.7, sy: 0.85, sz: 0.25 }),
+    cap([s * 0.2, 0, 0.06], [s * 0.3, -0.12, -0.12], 0.065, suit),
+    cap([s * 0.3, -0.12, -0.12], [s * 0.34, 0, -0.3], 0.055, SKIN),
+    P(sph(0.065, 8, 6), DARK, { x: s * 0.34, z: -0.3 }),
+  );
+  return { body, arms, shoulder: sh };
+}
+
+export function buildKayak(look) {
+  const k = BOATS[look.kayak] || BOATS.kayak, C = look.color;
+  const root = new THREE.Group(), lean = new THREE.Group();
+  lean.rotation.order = 'YXZ';
+  root.add(lean);
+  const { body: rider, arms, shoulder } = paddlerParts(k.seat, look.jersey ?? C, look.helmet);
+  const body = mesh([...k.hull(C), ...rider], MAT_SHINY);
+  lean.add(body);
+  const stroke = mesh(arms, MAT_SHINY);
+  stroke.position.fromArray(shoulder);
+  stroke.rotation.order = 'YXZ';
+  lean.add(stroke);
+  let angle = Math.random() * 6, amp = 0, t = Math.random() * 9, half = Math.floor(angle / Math.PI);
+  const ride = finishRide(root, lean, { body, shadowScale: [0.75, 1.25], leanScale: 0.25, strokes: 0, strokeSide: 1 });
+  // Dip one blade, then the other; rest the paddle while drifting. Bob on the water.
+  ride.animate = (r, dt) => {
+    t += dt;
+    const paddling = r.pedalling !== false && r.speed > 0.5 && r.spin <= 0;
+    amp += ((paddling ? 1 : 0) - amp) * Math.min(1, dt * 5);
+    if (paddling) angle += (2.4 + r.speed * 0.14) * (r.boostT > 0 ? 1.5 : 1) * dt;
+    const h = Math.floor(angle / Math.PI);
+    if (h !== half) { half = h; if (paddling) { ride.strokes++; ride.strokeSide = h % 2 ? -1 : 1; } }
+    stroke.rotation.set(0, Math.cos(angle) * 0.35 * amp, Math.sin(angle) * 0.7 * amp);
+    if (r.jumpY <= 0) {
+      lean.position.y += Math.sin(t * 2.6) * 0.035;
+      lean.rotation.x += Math.sin(t * 2.1) * 0.025;
+    }
+  };
+  return ride;
+}
+
+const BUILDERS = { bike: buildBike, kart: buildKart, cycle: buildCycle, snow: buildSnow, kayak: buildKayak };
 // The right vehicle for a look: a motorbike unless it says otherwise.
 export const buildRide = (look) => (BUILDERS[look.vehicle] || buildBike)(look);
 
@@ -1147,6 +1242,14 @@ export const PROPS = {
     return merge(parts);
   },
   torch: () => merge([P(cyl(0.07, 0.1, 2, 6), 0x7a4b2a, { y: 1 }), P(sph(0.26, 8, 6), 0xff9d2e, { y: 2.2, sy: 1.5 }), P(sph(0.15, 8, 6), 0xfff3a6, { y: 2.15, sy: 1.6 })]),
+  // ---- Kayak rivers
+  waterfall: () => merge([
+    P(box(14, 16, 6), 0x8f8a80, { y: 8, z: 1 }),
+    P(new THREE.DodecahedronGeometry(4), 0x7d786f, { x: -6, y: 13, z: 1 }), P(new THREE.DodecahedronGeometry(3.5), 0x9a958b, { x: 6, y: 14, z: 0 }),
+    P(box(6, 16.4, 0.4), 0xdff5ff, { y: 8, z: -2.1 }), P(box(3, 16.6, 0.5), 0xffffff, { x: -0.8, y: 8, z: -2.2 }),
+    P(sph(4, 10, 6), WHITE, { y: 0.3, z: -3, sy: 0.4, sz: 0.6 }),
+    P(box(15, 0.4, 7), 0x3a8f3a, { y: 16.2, z: 1 }),
+  ]),
   arch: () => {
     const parts = [
       P(box(0.8, 7, 0.8), WHITE, { x: -(W + 1.6), y: 3.5 }),
@@ -1354,18 +1457,50 @@ export const HAZ = {
     parts.push(P(cyl(0.45, 0.5, 1.8, 8), S, { y: 0.9 }), seg([0, 1.8, 0], [0, 2.6, 0], 0.04, DARK), P(box(0.02, 0.3, 0.45), 0xff4f8b, { y: 2.45, z: -0.22 }));
     return { hw: 1.25, hl: 1.0, h: 1.9, color: S, parts };
   },
+  // ---- Kayak rivers
+  croc: () => {
+    const G = 0x4f9d3a, D = 0x3d7f2c;
+    const parts = [
+      P(sph(1, 12, 8), G, { y: 0.1, sx: 0.55, sy: 0.3, sz: 1.5 }),
+      P(sph(1, 10, 6), G, { y: 0.14, z: -1.55, sx: 0.4, sy: 0.22, sz: 0.75 }),
+      P(cone(0.35, 1.4, 8), G, { y: 0.1, z: 1.9, rx: HALF_PI, sy: 1, sx: 0.6 }),
+      P(box(0.6, 0.03, 0.9), WHITE, { y: 0.06, z: -1.75 }),
+    ];
+    for (let k = 0; k < 5; k++) parts.push(P(cone(0.09, 0.2, 4), D, { y: 0.38 - Math.abs(k - 2) * 0.02, z: -0.8 + k * 0.4 }));
+    for (const s of [-1, 1]) parts.push(
+      P(sph(0.12, 8, 6), G, { x: s * 0.17, y: 0.34, z: -1.25 }),
+      P(sph(0.08, 8, 6), WHITE, { x: s * 0.17, y: 0.4, z: -1.31 }),
+      P(sph(0.045, 6, 4), DARK, { x: s * 0.17, y: 0.42, z: -1.38 }),
+      P(sph(0.04, 6, 4), D, { x: s * 0.1, y: 0.33, z: -2.2 }),
+    );
+    for (const p of parts) p.g.scale(1.35, 1.6, 1.3); // big enough to spot from far away
+    return { hw: 1.3, hl: 2.1, h: 1.1, color: G, parts };
+  },
+  buoy: () => {
+    const R = 0xe63946;
+    return {
+      hw: 0.8, hl: 0.8, h: 1.8, color: R,
+      parts: [
+        P(sph(0.7, 12, 8), R, { y: 0.25, sy: 0.75 }),
+        P(cyl(0.72, 0.72, 0.2, 14), WHITE, { y: 0.3 }),
+        P(cyl(0.08, 0.08, 1.2, 6), WHITE, { y: 1.1 }),
+        P(box(0.05, 0.4, 0.55), 0xffd23f, { y: 1.5, z: 0.28 }),
+      ],
+    };
+  },
 };
 
 // ---------------------------------------------------------------- pickups & road pieces
 
-export function rampGeo(len, h, w) {
+// colors: [ramp, side rails, middle stripe]. Kayak rivers make them light-blue waves with white foam.
+export function rampGeo(len, h, w, colors = [0xffc93c, 0xe63946, 0xffffff]) {
   const s = new THREE.Shape();
   s.moveTo(0, 0); s.lineTo(len, 0); s.lineTo(len, h); s.lineTo(0, 0);
   return merge([
-    P(new THREE.ExtrudeGeometry(s, { depth: w, bevelEnabled: false }), 0xffc93c, { ry: HALF_PI, x: -w / 2 }),
-    seg([-w / 2, 0.05, 0], [-w / 2, h + 0.05, -len], 0.22, 0xe63946),
-    seg([w / 2, 0.05, 0], [w / 2, h + 0.05, -len], 0.22, 0xe63946),
-    seg([0, 0.03, -0.3], [0, h * 0.8 + 0.03, -len * 0.8], 0.3, 0xffffff),
+    P(new THREE.ExtrudeGeometry(s, { depth: w, bevelEnabled: false }), colors[0], { ry: HALF_PI, x: -w / 2 }),
+    seg([-w / 2, 0.05, 0], [-w / 2, h + 0.05, -len], 0.22, colors[1]),
+    seg([w / 2, 0.05, 0], [w / 2, h + 0.05, -len], 0.22, colors[1]),
+    seg([0, 0.03, -0.3], [0, h * 0.8 + 0.03, -len * 0.8], 0.3, colors[2]),
   ]);
 }
 
@@ -1451,6 +1586,19 @@ export const padGeo = () => {
 export const gateGeo = (color, gateW) => merge([-1, 1].flatMap((s) => [
   P(cyl(0.06, 0.06, 2.3, 6), WHITE, { x: s * gateW, y: 1.1 }), P(box(0.95, 0.75, 0.05), color, { x: s * (gateW + 0.5), y: 1.8 }),
 ]));
+
+// A canoe-slalom gate: two striped poles hanging from a wire across the river.
+// off is the gate's sideways offset, so the wire's posts can stand on both banks.
+export const hangGateGeo = (color, gateW, off) => {
+  const top = 3.2, postX = W + 1.6, parts = [P(box(2 * postX, 0.05, 0.05), DARK, { x: -off, y: top })];
+  for (const s of [-1, 1]) {
+    parts.push(P(cyl(0.1, 0.12, top + 0.3, 8), WHITE, { x: -off + s * postX, y: (top + 0.3) / 2 }));
+    parts.push(seg([s * gateW, top, 0], [s * gateW, top - 0.5, 0], 0.025, DARK));
+    for (let k = 0; k < 5; k++) parts.push(P(cyl(0.07, 0.07, 0.44, 8), k % 2 ? WHITE : color, { x: s * gateW, y: 0.35 + k * 0.44 + 0.22 }));
+  }
+  parts.push(P(box(0.5, 0.4, 0.05), color, { y: top - 0.3 }), P(box(0.34, 0.24, 0.06), WHITE, { y: top - 0.3 }));
+  return merge(parts);
+};
 
 // An inflatable arch over the road, for sprint and summit lines.
 export const bannerGeo = (color) => {

@@ -21,7 +21,7 @@ function applyResults(res) {
   const give = (id) => { if (!d.stickers.includes(id)) { d.stickers.push(id); newStickers.push(id); } };
   let bonus = 0, unlocked = null;
   if (res.stickerFound) give(`${w.id}-hidden`);
-  if (['race', 'kart', 'cycle', 'ski'].includes(res.mode)) {
+  if (['race', 'kart', 'cycle', 'ski', 'kayak'].includes(res.mode)) {
     bonus = [25, 18, 12, 8, 6, 5][res.place - 1] ?? 5;
     if (res.mode === 'kart') {
       give('kart');
@@ -30,6 +30,7 @@ function applyResults(res) {
     }
     if (res.mode === 'cycle') { give('cycle'); if (res.place === 1) give('cyclewin'); }
     if (res.mode === 'ski') { give('ski'); if (res.score >= 20) give('gates20'); }
+    if (res.mode === 'kayak') { give('kayak'); if (res.place === 1) give('kayakwin'); }
     give(`${w.id}-finish`);
     if (res.place <= 3) {
       give(`${w.id}-podium`);
@@ -108,6 +109,7 @@ const app = {
       kart: { kart: 'zoomer', color: 0x2f7cf6, helmet: 0xf5f5f5, jersey: 0x34c759 },
       cycle: { cycle: 'road', color: 0xe8413b, helmet: 0xf5f5f5, jersey: 0xffc61a },
       snow: { snow: 'skis', color: 0xff9500, helmet: 0xe8413b, jersey: 0x9b59ff },
+      kayak: { kayak: 'kayak', color: 0xffc61a, helmet: 0xe8413b, jersey: 0x34c759 },
     };
     document.querySelectorAll('[data-splash]').forEach((img) => {
       const vehicle = img.dataset.splash;

@@ -8,7 +8,7 @@ const _v = new THREE.Vector3();
 export const GRAVITY = 18;
 export const SWING_TIME = 0.38;
 
-// Cyclists and skiers slow down uphill and fly downhill. A ski run's steady drop counts as level.
+// Cyclists and skiers slow down uphill and fly downhill. A ski run's or river's steady drop counts as level.
 export function slopeFactor(race, d) {
   if (!race.cfg.sport) return 1;
   return clamp(1 - (race.track.gradeAt(d) + race.track.drop) * 2.4, 0.62, 1.35);
@@ -104,7 +104,7 @@ export class Racer {
     // Lean with steering, and lean into bends like a real racer (more at higher speed).
     const bend = track.curvAt(this.d + 4) * this.speed * this.speed * 0.05;
     this.lean += (clamp(-this.vx * 0.32 - bend, -0.8, 0.8) - this.lean) * Math.min(1, dt * 6);
-    let rz = b.kart ? this.lean * 0.18 : this.lean;
+    let rz = this.lean * (b.leanScale ?? (b.kart ? 0.18 : 1));
     if (this.wobble > 0) rz += Math.sin(this.wobble * 28) * 0.28 * Math.min(1, this.wobble * 2);
     // Karts slide sideways a little while drifting.
     this.driftYaw += ((this.driftT > 0.15 ? -this.driftDir * 0.32 : 0) - this.driftYaw) * Math.min(1, dt * 8);
@@ -177,6 +177,10 @@ export class Player extends Racer {
     if (this.spin > 0) this.speed = Math.max(0, this.speed - 20 * dt);
     else if (go || (!racing && this.speed < maxV)) {
       this.speed = this.speed < maxV ? Math.min(maxV, this.speed + accel * dt) : Math.max(maxV, this.speed - 22 * dt);
+    } else if (cfg.kayak && racing) {
+      // Stop paddling and the river's current still carries you along.
+      const flow = maxV * 0.45;
+      this.speed = this.speed > flow ? Math.max(flow, this.speed - 7 * dt) : Math.min(flow, this.speed + 5 * dt);
     } else this.speed = Math.max(0, this.speed - (this.speed > maxV ? 22 : 9) * dt);
 
     const steer = this.spin > 0 || !racing ? 0 : inp.steer;

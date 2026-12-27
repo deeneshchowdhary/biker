@@ -122,6 +122,9 @@ class AudioEngine {
   // ---- Pedal Tour and Ski Race
   gate(combo) { const f = 660 * Math.pow(2, Math.min(combo - 1, 11) / 12); this.tone(f, 0.1, { type: 'triangle', vol: 0.16 }); this.tone(f * 1.5, 0.18, { type: 'triangle', vol: 0.14, at: 0.07 }); }
 
+  // A paddle blade dipping into the water.
+  paddle() { this.noise(0.16, { freq: 1600 + Math.random() * 500, slide: 500, vol: 0.07 }); }
+
   // The tick-tick-tick of a bicycle coasting.
   freewheel(speed, dt) {
     if (speed > 2 && Math.random() < dt * Math.min(22, speed * 1.4)) this.noise(0.02, { filter: 'highpass', freq: 4500, vol: 0.06 });

@@ -37,7 +37,7 @@ export class Obstacles {
   generate(mode, rng, opts) {
     const L = this.track.length;
     const diffGap = { easy: 64, normal: 52, hard: 42 }[opts.difficulty] ?? 52;
-    const sport = mode === 'cycle' || mode === 'ski';
+    const sport = mode === 'cycle' || mode === 'ski' || mode === 'kayak';
     const gapMin = mode === 'sunday' ? 100 : mode === 'battle' ? 70 : sport ? diffGap + 30 : diffGap;
     const gapVar = mode === 'sunday' ? 70 : 40;
     const rampChance = this.world.rampChance ?? 0.1;
@@ -93,7 +93,11 @@ export class Obstacles {
     const p = this.world.puddle;
     const big = p.effect === 'slip' ? 1.3 : 1;
     const o = { kind: 'puddle', d, x: lane, hw: (1.6 + rng() * 1.0) * big, hl: (3 + rng() * 2) * big, effect: p.effect, active: true };
-    o.mesh = mesh([P(new THREE.CircleGeometry(1, 20), p.color, { rx: -HALF_PI, y: 0.04 })]);
+    if (p.ring) o.hl = o.hw = 2.2 + rng() * 0.6; // whirlpools are round, so they can spin
+    const parts = [P(new THREE.CircleGeometry(1, 20), p.color, { rx: -HALF_PI, y: 0.04 })];
+    // A whirlpool: white rings swirling on dark water.
+    if (p.ring) for (const r of [0.85, 0.55, 0.25]) parts.push(P(new THREE.TorusGeometry(r, 0.05, 4, 20), p.ring, { rx: -HALF_PI, y: 0.05 }));
+    o.mesh = mesh(parts);
     o.mesh.scale.set(o.hw, 1, o.hl);
     this.place(o);
     this.group.add(o.mesh);
@@ -101,7 +105,7 @@ export class Obstacles {
   }
 
   addRamp(d, lane) {
-    const o = { kind: 'ramp', d, x: lane, ...RAMP, active: true, mesh: new THREE.Mesh(rampGeo(RAMP.len, RAMP.h, RAMP.hw * 2), MAT) };
+    const o = { kind: 'ramp', d, x: lane, ...RAMP, active: true, mesh: new THREE.Mesh(rampGeo(RAMP.len, RAMP.h, RAMP.hw * 2, this.world.ramp), MAT) };
     this.place(o);
     this.group.add(o.mesh);
     this.items.push(o);
@@ -201,6 +205,12 @@ export class Obstacles {
         yaw += Math.cos(time * o.spd + o.ph) > 0 ? -HALF_PI : HALF_PI;
       }
       o.mesh.rotation.set(k ? k.t * k.spin : 0, yaw, o.roll ? (-o.x * W) / o.roll : 0);
+    }
+    if (this.world.puddle.ring) {
+      for (let i = lowerBound(this.items, viewD - 30); i < this.items.length && this.items[i].d < viewD + 200; i++) {
+        const o = this.items[i];
+        if (o.kind === 'puddle') o.mesh.rotation.y = o.yaw + time * 1.5;
+      }
     }
     this.spinPickups(this.coinMesh, this.coins, viewD, time);
     this.spinPickups(this.starMesh, this.stars, viewD, time);

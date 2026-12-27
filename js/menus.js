@@ -3,15 +3,15 @@ import { WORLDS, worldsFor, worldOpen } from './worlds.js';
 import { SHOP, STICKERS, stickerIcon } from './rewards.js';
 import { save } from './save.js';
 import { audio } from './audio.js';
-import { PLACE_ICON, fmtTime } from './hud.js';
+import { PLACE_ICON, SCORE_ICON, fmtTime } from './hud.js';
 
 const $ = (id) => document.getElementById(id);
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
 const SCREENS = ['title', 'menu', 'worlds', 'garage', 'stickers', 'settings', 'pause', 'results', 'nap'];
-const MODE_ICON = { sunday: '🌼', race: '🏁', battle: '💥', kart: '🏎️', cycle: '🚴', ski: '⛷️' };
-const MODE_NAME = { sunday: 'Sunday Ride', race: 'Race Day', battle: 'Bonk Battle', kart: 'Kart Party', cycle: 'Pedal Tour', ski: 'Ski Race' };
-export const RIDE_TABS = ['bike', 'kart', 'cycle', 'snow'];
-const TABS = [['bike', '🏍️'], ['kart', '🏎️'], ['cycle', '🚲'], ['snow', '🎿'], ['color', '🎨'], ['helmet', '⛑️'], ['horn', '📯'], ['pet', '🐶']];
+const MODE_ICON = { sunday: '🌼', race: '🏁', battle: '💥', kart: '🏎️', cycle: '🚴', ski: '⛷️', kayak: '🛶' };
+const MODE_NAME = { sunday: 'Sunday Ride', race: 'Race Day', battle: 'Bonk Battle', kart: 'Kart Party', cycle: 'Pedal Tour', ski: 'Ski Race', kayak: 'Kayak Race' };
+export const RIDE_TABS = ['bike', 'kart', 'cycle', 'snow', 'kayak'];
+const TABS = [['bike', '🏍️'], ['kart', '🏎️'], ['cycle', '🚲'], ['snow', '🎿'], ['kayak', '🛶'], ['color', '🎨'], ['helmet', '⛑️'], ['horn', '📯'], ['pet', '🐶']];
 
 // A button that must be held (a "grown-up gate").
 export function holdButton(el, ms, onDone) {
@@ -253,7 +253,7 @@ export class Menus {
     if (res.mode !== 'sunday') stats.unshift(`⏱ ${fmtTime(res.time)}`);
     if (res.mode !== 'battle') stats.push(`⭐ ${res.stars}`);
     if (res.bonks) stats.push(`💥 ${res.bonks}`);
-    if (res.score) stats.push(`${res.mode === 'ski' ? '🚩' : '⛰️'} ${res.score}`);
+    if (res.score) stats.push(`${SCORE_ICON[res.mode] || '⛰️'} ${res.score}`);
     $('res-stats').innerHTML = stats.map((t) => `<span class="pill">${t}</span>`).join('');
     const rw = $('res-rewards');
     rw.innerHTML = '';

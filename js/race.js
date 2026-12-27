@@ -1,4 +1,4 @@
-// One play session: Sunday Ride, Race Day or Bonk Battle.
+// One play session, in any mode.
 import * as THREE from 'three';
 import { Track } from './road.js';
 import { Obstacles } from './obstacles.js';
@@ -17,7 +17,8 @@ const RIVAL_BIKES = ['superbike', 'gp', 'hyper', 'classic', 'motocross', 'superb
 const RIVAL_KARTS = ['bubble', 'monster', 'rocket', 'zoomer', 'bubble', 'monster', 'rocket'];
 const RIVAL_CYCLES = ['road', 'aero', 'road', 'fatty'];
 const RIVAL_SNOW = ['skis', 'board', 'skis', 'sled', 'skis'];
-const VEHICLE = { kart: 'kart', cycle: 'cycle', ski: 'snow' };
+const RIVAL_BOATS = ['kayak', 'canoe', 'raft', 'kayak', 'duck'];
+const VEHICLE = { kart: 'kart', cycle: 'cycle', ski: 'snow', kayak: 'kayak' };
 const DIFF = {
   easy: { rival: 27, top: 31.5, aggro: 0.2, bonkGap: 8, avoid: 0.6 },
   normal: { rival: 30, top: 34.5, aggro: 0.4, bonkGap: 5, avoid: 0.8 },
@@ -27,16 +28,16 @@ const PLACE_WORDS = ['Hooray! You came first!', 'Great riding! Second place!', '
 
 export function makeCfg(mode, s) {
   const D = DIFF[s.difficulty] || DIFF.easy;
-  const sunday = mode === 'sunday', battle = mode === 'battle', kart = mode === 'kart', cycle = mode === 'cycle', ski = mode === 'ski', sport = cycle || ski;
-  const maxSpeed = sunday ? 24 : cycle ? 22 : ski ? 31 : 34;
+  const sunday = mode === 'sunday', battle = mode === 'battle', kart = mode === 'kart', cycle = mode === 'cycle', ski = mode === 'ski', kayak = mode === 'kayak', sport = cycle || ski || kayak;
+  const maxSpeed = sunday ? 24 : cycle ? 22 : ski ? 31 : kayak ? 23 : 34;
   const pace = sport ? maxSpeed / 34 : 1; // rivals keep the same pace against you in every sport
   return {
     mode,
     kart,
-    cycle, ski, sport,
+    cycle, ski, kayak, sport,
     ranked: mode === 'race' || kart || sport,
     difficulty: s.difficulty,
-    length: sunday ? 3000 : battle ? 6000 : kart ? 7000 : cycle ? 4600 : ski ? 3600 : 5000,
+    length: sunday ? 3000 : battle ? 6000 : kart ? 7000 : cycle ? 4600 : ski ? 3600 : kayak ? 4000 : 5000,
     timeLimit: battle ? 90 : 0,
     maxSpeed,
     autoGo: sunday || ski || s.autoGo, // gravity does the work on skis
@@ -83,7 +84,7 @@ export class Race {
     this.rivals = [];
     for (let i = 0; i < this.cfg.rivals; i++) {
       const r = new Rival({
-        vehicle, cycle: RIVAL_CYCLES[i % RIVAL_CYCLES.length], snow: RIVAL_SNOW[i % RIVAL_SNOW.length], kart: RIVAL_KARTS[i % RIVAL_KARTS.length], bike: RIVAL_BIKES[i % RIVAL_BIKES.length], color: colors[i % colors.length], helmet: RIVAL_HELMETS[i % RIVAL_HELMETS.length],
+        vehicle, cycle: RIVAL_CYCLES[i % RIVAL_CYCLES.length], snow: RIVAL_SNOW[i % RIVAL_SNOW.length], kayak: RIVAL_BOATS[i % RIVAL_BOATS.length], kart: RIVAL_KARTS[i % RIVAL_KARTS.length], bike: RIVAL_BIKES[i % RIVAL_BIKES.length], color: colors[i % colors.length], helmet: RIVAL_HELMETS[i % RIVAL_HELMETS.length],
         jersey: colors[(i + 3) % colors.length], noodle: NOODLES[i % NOODLES.length], pet: 'none',
       }, 0.95 + rng() * 0.09, rng);
       if (this.cfg.friendly) { r.d = -3 - i * 3; r.x = i % 2 ? 0.55 : -0.55; }
@@ -97,7 +98,7 @@ export class Race {
     if (this.sports) stage.scene.add(this.sports.group);
     this.score = 0; // slalom gates or sprint points
     for (const r of this.racers) {
-      r.bike.beam.visible = !!world.night && !this.cfg.ski;
+      r.bike.beam.visible = !!world.night && !this.cfg.ski && !this.cfg.kayak;
       stage.scene.add(r.root);
       r.updateModel(this.track, 0);
     }
@@ -165,6 +166,7 @@ export class Race {
     if (this.sports) {
       this.sports.update(dt, this.clock, P.d);
       if (cfg.ski) this.snowSpray(dt);
+      if (cfg.kayak) this.paddleSplash(dt);
       const pace = Math.min(1, P.speed / (cfg.maxSpeed * 1.4));
       audio.wind(pace, cfg.ski ? Math.min(1, Math.abs(P.vx)) * pace : 0);
       if (cfg.cycle && !P.throttle) audio.freewheel(P.speed, dt);
@@ -232,7 +234,7 @@ export class Race {
     }
     const ev = r.vertical(dt);
     // Karts and skiers do a spin off every ramp and land with a little boost.
-    const tricks = this.cfg.kart || this.cfg.ski;
+    const tricks = this.cfg.kart || this.cfg.ski || this.cfg.kayak;
     if (tricks && ev === 'launch') r.trick = 0.7;
     if (tricks && ev === 'land') {
       r.boostT = Math.max(r.boostT, 0.8);
@@ -240,7 +242,10 @@ export class Race {
     }
     if (r === P) {
       if (ev === 'launch') audio.jump();
-      if (ev === 'land') { audio.land(); this.shake = Math.max(this.shake, 0.15); }
+      if (ev === 'land') {
+        if (this.cfg.kayak) { audio.splash(); this.burstAt(r, 26, [0xffffff, 0xbfe9ff, 0x7fd0ff], 5, 0.3); } else audio.land();
+        this.shake = Math.max(this.shake, 0.15);
+      }
       this.obs.pickups(r, this, r.magnet > 0 ? 6 : this.cfg.reach);
     }
   }
@@ -274,7 +279,7 @@ export class Race {
     }
   }
 
-  // ---- Pedal Tour and Ski Race
+  // ---- Pedal Tour, Ski Race and Kayak Race
   onGate(combo) {
     const P = this.player;
     this.score++;
@@ -316,6 +321,28 @@ export class Race {
         this.track.pointAt(r.d - 0.8, r.x * W + (Math.random() - 0.5) * 0.5, _a);
         _a.y += 0.1;
         this.stage.smoke.puff(_a);
+      }
+    }
+  }
+
+  // A little wake behind every boat, and a splash each time a paddle blade dips.
+  paddleSplash(dt) {
+    const P = this.player;
+    for (const r of this.racers) {
+      if (Math.abs(r.d - P.d) > 50 || r.jumpY > 0.1) continue;
+      r.smokeAcc = (r.smokeAcc || 0) + dt * Math.min(1, r.speed / 10) * (4 + Math.abs(r.vx) * 10);
+      for (; r.smokeAcc >= 1; r.smokeAcc--) {
+        this.track.pointAt(r.d - 1.6, r.x * W + (Math.random() - 0.5) * 0.8, _a);
+        _a.y += 0.05;
+        this.stage.smoke.puff(_a);
+      }
+      const b = r.bike;
+      if (b.strokes !== r.lastStroke) {
+        r.lastStroke = b.strokes;
+        this.track.pointAt(r.d + 0.3, r.x * W + b.strokeSide * 1.2, _a);
+        _a.y += 0.1;
+        this.stage.sparks.burst(_a, 5, [0xffffff, 0xbfe9ff], 2);
+        if (r === P) audio.paddle();
       }
     }
   }
@@ -445,8 +472,8 @@ export class Race {
 
   // Gentle shoves so bikes never pass through each other.
   bikeBumps() {
-    const all = this.racers, kart = this.cfg.kart;
-    const len = kart ? 2.2 : 1.9, wid = kart ? 1.5 : 0.95;
+    const all = this.racers, kart = this.cfg.kart, boat = this.cfg.kayak;
+    const len = kart ? 2.2 : boat ? 2.8 : 1.9, wid = kart ? 1.5 : boat ? 1.1 : 0.95;
     for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
       const a = all[i], b = all[j];
       if (Math.abs(a.d - b.d) > len || Math.abs(a.jumpY - b.jumpY) > 1) continue;

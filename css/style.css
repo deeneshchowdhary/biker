@@ -155,15 +155,17 @@ h2 { margin: 0; font-size: 34px; font-weight: 900; color: #fff; text-shadow: 0 3
 .title > * { position: relative; }
 .title .big-btn { margin-bottom: 2vh; border: 5px solid #fff; }
 
-/* Splash: four slanted comic panels, one per kind of race */
+/* Splash: five slanted comic panels, one per kind of race */
 .title .panels { position: absolute; inset: 0 -6vw; display: flex; gap: 8px; background: #fff; transform: skewX(-8deg); }
 .panel-strip { position: relative; flex: 1; overflow: hidden; display: grid; place-items: center; animation: panel-in 0.55s cubic-bezier(0.2, 1.3, 0.5, 1) backwards; }
 /* The outer panels run off the screen edges, so nudge their racers inwards. */
 .panel-strip:first-child { flex: 1.2; padding-left: 5vw; }
 .panel-strip:last-child { flex: 1.2; padding-right: 5vw; }
+.panel-strip.river { padding-right: 12vw; } /* the kayak is long */
 .panel-strip:nth-child(2) { animation-delay: 0.1s; padding-right: 3vw; }
 .panel-strip:nth-child(3) { animation-delay: 0.2s; }
 .panel-strip:nth-child(4) { animation-delay: 0.3s; }
+.panel-strip:nth-child(5) { animation-delay: 0.4s; }
 @keyframes panel-in { from { transform: translateY(100%); } }
 /* Speed lines rushing past each racer */
 .panel-strip::before {
@@ -175,7 +177,7 @@ h2 { margin: 0; font-size: 34px; font-weight: 900; color: #fff; text-shadow: 0 3
 }
 @keyframes rush { to { transform: translateX(-220px); } }
 .panel-strip .racer {
-  position: relative; width: min(29vw, 64vh); max-width: none; margin-top: 4vh; transform: skewX(8deg);
+  position: relative; width: min(25vw, 56vh); max-width: none; margin-top: 4vh; transform: skewX(8deg);
   filter: drop-shadow(0 10px 0 rgba(0, 0, 0, 0.16)); animation: racer 0.9s ease-in-out infinite alternate;
 }
 .panel-strip:nth-child(even) .racer { animation-duration: 0.75s; animation-delay: -0.3s; }
@@ -183,6 +185,7 @@ h2 { margin: 0; font-size: 34px; font-weight: 900; color: #fff; text-shadow: 0 3
 .panel-strip.moto { background: linear-gradient(#59b4ff 0 58%, #67bb44 58% 62%, #62626c 62%); }
 .panel-strip.gokart { background: repeating-conic-gradient(#1d1d2b 0 25%, #fff 0 50%) 0 62% / 36px 36px repeat-x, linear-gradient(#ffb03a, #ff5a3c 62%, #62626c 62%); }
 .panel-strip.pedal { background: linear-gradient(transparent 60%, #6ccb52 60% 63%, #73737c 63%), radial-gradient(ellipse 90% 26% at 20% 62%, #8f6bd9 0 70%, transparent 71%), radial-gradient(ellipse 90% 34% at 95% 64%, #a583ea 0 70%, transparent 71%), linear-gradient(#59b8ff, #c9efff 60%); }
+.panel-strip.river { background: repeating-linear-gradient(176deg, transparent 0 26px, rgba(255, 255, 255, 0.35) 26px 30px) 0 62% / 100% 38% no-repeat, linear-gradient(#5fc0ff 0 56%, #5fb94e 56% 60%, #f0dca0 60% 62%, #2e9be0 62%); }
 .panel-strip.snowy { background: linear-gradient(174deg, transparent 60%, #fff 60.3%), radial-gradient(#fff 13%, transparent 15%) 0 0 / 52px 52px, radial-gradient(#fff 8%, transparent 10%) 26px 26px / 52px 52px, linear-gradient(#2f6fe0, #8fc8ff 70%); }
 @media (prefers-reduced-motion: reduce) { .panel-strip, .panel-strip::before, .panel-strip .racer { animation: none; } }
 
@@ -204,12 +207,11 @@ h2 { margin: 0; font-size: 34px; font-weight: 900; color: #fff; text-shadow: 0 3
 .mini-logo span:last-child { color: var(--yellow); text-shadow: 0 4px 0 var(--blue), 0 7px 0 rgba(0, 0, 0, 0.12); }
 
 .tiles {
-  flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: 1.5fr 1fr; gap: 16px; min-height: 0;
-  grid-template-areas: "race kart cycle ski" "sunday battle garage stickers";
+  flex: 1; display: grid; grid-template-columns: repeat(20, 1fr); grid-template-rows: 1.5fr 1fr; gap: 16px; min-height: 0;
 }
-.tile.sunday { grid-area: sunday; } .tile.race { grid-area: race; } .tile.kart { grid-area: kart; }
-.tile.battle { grid-area: battle; } .tile.garage { grid-area: garage; } .tile.stickers { grid-area: stickers; }
-.tile.cycle { grid-area: cycle; } .tile.ski { grid-area: ski; }
+/* Five races across the top, four smaller tiles underneath. */
+.tiles > .tile { grid-column: span 5; }
+.tiles > .tile:nth-child(-n+5) { grid-column: span 4; }
 .tile {
   position: relative; overflow: hidden; isolation: isolate;
   border-radius: 34px; border: 5px solid rgba(255, 255, 255, 0.7);
@@ -229,13 +231,14 @@ h2 { margin: 0; font-size: 34px; font-weight: 900; color: #fff; text-shadow: 0 3
 .tile:nth-child(2) .ride { animation-delay: -0.6s; }
 .tile:nth-child(3) .ride { animation-delay: -1.2s; }
 .tile:nth-child(4) .ride { animation-delay: -1.8s; }
+.tile:nth-child(5) .ride { animation-delay: -2.2s; }
 .tile:nth-child(2) .ico { animation-delay: -0.5s; }
 .tile:nth-child(3) .ico { animation-delay: -1s; }
 .tile:nth-child(4) .ico { animation-delay: -1.5s; }
 .tile:nth-child(5) .ico { animation-delay: -2s; }
 .tile:nth-child(6) .ico { animation-delay: -2.4s; }
 @keyframes bob { 50% { transform: translateY(-9px) rotate(-5deg) scale(1.04); } }
-.tile .lbl { white-space: nowrap; font-size: clamp(17px, min(3.4vh, 2.2vw), 30px); background: rgba(20, 10, 50, 0.28); padding: 6px 20px; border-radius: 999px; }
+.tile .lbl { white-space: nowrap; font-size: clamp(16px, min(3.4vh, 1.9vw), 30px); background: rgba(20, 10, 50, 0.28); padding: 6px 20px; border-radius: 999px; }
 .tile .tag {
   position: absolute; top: 12px; right: 12px; font-size: 14px; white-space: nowrap; font-weight: 800; color: var(--ink); text-shadow: none;
   background: rgba(255, 255, 255, 0.92); padding: 5px 12px; border-radius: 999px;
@@ -301,6 +304,15 @@ h2 { margin: 0; font-size: 34px; font-weight: 900; color: #fff; text-shadow: 0 3
     radial-gradient(#fff 9%, transparent 11%) 23px 23px / 46px 46px,
     linear-gradient(160deg, transparent 52%, #fff 52.5% 74%, #dbeaff 74.5%),
     linear-gradient(#2f7cf6, #8fd0ff);
+}
+/* Kayak Race: a blue river with white ripples between green banks */
+.tile.kayak .lbl { background: rgba(10, 70, 120, 0.5); }
+.tile.kayak .deco {
+  background:
+    radial-gradient(ellipse 18% 4% at 30% 70%, rgba(255, 255, 255, 0.7) 0 60%, transparent 62%),
+    radial-gradient(ellipse 16% 4% at 72% 84%, rgba(255, 255, 255, 0.7) 0 60%, transparent 62%),
+    radial-gradient(ellipse 14% 3.5% at 22% 92%, rgba(255, 255, 255, 0.6) 0 60%, transparent 62%),
+    linear-gradient(#5fc0ff 0 34%, #4fbf55 34% 40%, #f0dca0 40% 43%, #2fa0e4 43%, #1f7fc8);
 }
 /* Bonk Battle: comic starburst */
 .battle .deco {
@@ -391,7 +403,7 @@ h2 { margin: 0; font-size: 34px; font-weight: 900; color: #fff; text-shadow: 0 3
 .item.preview { border-color: var(--yellow); background: #fff7d1; }
 .item .buy { background: var(--green); color: #fff; padding: 2px 10px; border-radius: 999px; animation: pulse 1s ease-in-out infinite; display: inline-block; }
 
-.sticker-grid { flex: 1; display: grid; grid-template-columns: repeat(10, 1fr); grid-template-rows: repeat(7, 1fr); gap: 10px; padding-bottom: 6px; }
+.sticker-grid { flex: 1; display: grid; grid-template-columns: repeat(13, 1fr); grid-template-rows: repeat(6, 1fr); gap: 10px; padding-bottom: 6px; }
 .sticker {
   border-radius: 24px; background: rgba(255, 255, 255, 0.9); display: grid; place-items: center; min-height: 0;
   font-size: clamp(30px, 6.5vh, 60px); box-shadow: 0 5px 0 rgba(0, 0, 0, 0.12);
