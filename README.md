@@ -38,7 +38,7 @@ In Pedal Tour, Ski Race and Kayak Race, a golden crown floats over whoever is le
 
 Farm Country 🚜 · Candy Canyon 🍭 · Dino Valley 🦕 (stomping dino feet) · Snowy Peaks ⛄ (icy patches, sliding penguins) · Neon City 🌃 (extra ramps) · River Hills 🏞️ (hillside road beside a river, logs and ducks) · Sunset Circuit 🏟️ (a sunset racetrack inspired by the great 24-hour races, with grandstands, pit garages and tyre walls) · Midnight Circuit 🌙 (the night stint: floodlights, glowing billboards, headlight beams and long straights) · Sunny Coast 🏖️ (always open: a long scenic seaside road, 1.4× longer than the others, with sea cliffs, beaches, sailboats, a lighthouse, hot-air balloons, wind turbines and a far view; crabs and sandcastles on the road)
 
-Each world has its own scenery, hazards, puddles (mud, chocolate, swamp, ice, neon slick), colours and music. Every world also hides one sticker star on the road.
+Every world has a gradient sky with a sun glow (stars at night), real sun shadows, textured ground with rolling hills in the distance, and reflective rippling water on rivers and the sea. Each world has its own scenery, hazards, puddles (mud, chocolate, swamp, ice, neon slick), colours and music. Every world also hides one sticker star on the road.
 
 ## Grown-up settings
 
@@ -71,7 +71,8 @@ Tap the title logo 5 times to toggle the FPS meter.
 | `js/sports.js` | Pedal Tour, Ski Race and Kayak Race: slalom gates (hanging ones over rivers), sprint and summit arches, slipstream, leader's crown |
 | `js/models.js` | All 3D models (bikes, karts, bicycles, skis, kayaks, riders, pets, scenery, hazards, power-ups), built from code |
 | `js/worlds.js` | World themes |
-| `js/scene.js` | Renderer, lights, fog, confetti, garage showroom, auto resolution drop |
+| `js/look.js` | The realistic look: ground, snow, asphalt and water textures painted in code, the sky dome, water reflections |
+| `js/scene.js` | Renderer, tone mapping, sun shadows that follow the player, fog, confetti, garage showroom, auto quality drop (shadows and grass off, then lower resolution) |
 | `js/input.js` | Multi-touch buttons, tilt, keyboard |
 | `js/audio.js` | Synthesised sound effects, engine, music and voice cues |
 | `js/hud.js`, `js/menus.js` | HUD and all menu screens |

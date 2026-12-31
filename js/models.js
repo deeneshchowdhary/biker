@@ -916,12 +916,29 @@ export const buildRide = (look) => (BUILDERS[look.vehicle] || buildBike)(look);
 // ---------------------------------------------------------------- scenery
 
 export const PROPS = {
+  // A leafy tree: a tapered trunk with a couple of branches and a lumpy crown in several greens.
   tree: () => merge([
-    P(cyl(0.25, 0.35, 2.2, 6), 0x8b5a2b, { y: 1.1 }),
-    P(sph(1.5, 7, 5), 0x3fae49, { y: 3.1 }),
-    P(sph(1.05, 7, 5), 0x5cc95e, { x: 0.5, y: 4.0, z: 0.3 }),
+    P(cyl(0.2, 0.36, 2.8, 8), 0x7a5230, { y: 1.4 }),
+    seg([0, 2.2, 0], [0.75, 3.1, 0.2], 0.16, 0x7a5230, true), seg([0, 2.4, 0], [-0.6, 3.2, -0.3], 0.14, 0x7a5230, true),
+    P(sph(1.45, 10, 7), 0x3a9a42, { y: 3.4, sy: 0.9 }),
+    P(sph(1.05, 10, 7), 0x4cab4c, { x: 0.85, y: 3.7, z: 0.35 }),
+    P(sph(1.0, 10, 7), 0x358f3c, { x: -0.8, y: 3.6, z: -0.3 }),
+    P(sph(0.95, 10, 7), 0x5abb55, { x: 0.15, y: 4.5, z: -0.2 }),
+    P(sph(0.8, 9, 6), 0x449f47, { x: -0.3, y: 3.2, z: 0.85 }),
   ]),
-  bush: () => merge([P(sph(1, 7, 5), 0x48b04f, { y: 0.45, sy: 0.75 }), P(sph(0.7, 7, 5), 0x5cc95e, { x: 0.75, y: 0.4, sy: 0.75 })]),
+  bush: () => merge([
+    P(sph(1, 12, 8), 0x45a64c, { y: 0.5, sy: 0.75 }), P(sph(0.75, 12, 8), 0x58b957, { x: 0.75, y: 0.45, z: 0.2, sy: 0.75 }),
+    P(sph(0.65, 10, 8), 0x3b9443, { x: -0.6, y: 0.4, z: -0.25, sy: 0.8 }),
+  ]),
+  // A tuft of grass blades; the world tints it.
+  grass: () => {
+    const parts = [];
+    for (let k = 0; k < 7; k++) {
+      const a = k * 2.4, r = 0.12 + (k % 3) * 0.06, h = 0.45 + (k % 4) * 0.12;
+      parts.push(P(cone(0.045, h, 3), k % 2 ? 0xf2fff0 : 0xd8f0d0, { x: Math.cos(a) * r, y: h / 2, z: Math.sin(a) * r, rx: Math.sin(a) * 0.35, rz: -Math.cos(a) * 0.35 }));
+    }
+    return merge(parts);
+  },
   fence: () => {
     const parts = [];
     for (let z = -6; z <= 6; z += 3) parts.push(P(box(0.16, 1.1, 0.16), WHITE, { y: 0.55, z }));
@@ -1016,12 +1033,14 @@ export const PROPS = {
     P(cyl(4.6, 4.6, 0.6, 10), 0xff7043, { y: 27.9 }),
   ]),
   rock: () => merge([P(new THREE.DodecahedronGeometry(1.2), 0x8d8d8d, { y: 0.6, sy: 0.7 })]),
+  // A fir tree: layers of branches getting smaller towards the top.
   pine: () => merge([
-    P(cyl(0.22, 0.3, 1.2, 6), 0x7a4b2a, { y: 0.6 }),
-    P(cone(1.8, 2.4, 7), 0x2d6a4f, { y: 2.0 }),
-    P(cone(1.4, 2.0, 7), 0x2d6a4f, { y: 3.3 }),
-    P(cone(0.95, 1.6, 7), 0x2d6a4f, { y: 4.5 }),
-    P(cone(0.5, 0.75, 7), WHITE, { y: 5.0 }),
+    P(cyl(0.18, 0.3, 1.6, 8), 0x6b4226, { y: 0.8 }),
+    P(cone(1.9, 2.2, 8), 0x2a6347, { y: 1.9 }),
+    P(cone(1.6, 2.0, 8), 0x2f6e4f, { y: 2.8 }),
+    P(cone(1.3, 1.8, 8), 0x2a6347, { y: 3.7 }),
+    P(cone(0.95, 1.6, 8), 0x337654, { y: 4.6 }),
+    P(cone(0.55, 1.3, 8), 0x2f6e4f, { y: 5.5 }),
   ]),
   snowmanProp: () => merge(HAZ.snowman().parts),
   igloo: () => merge([

@@ -103,6 +103,11 @@ export class Race {
       r.updateModel(this.track, 0);
     }
 
+    // Racers, hazards, gates and power-ups cast real shadows (the ground and road receive them).
+    for (const g of [...this.racers.map((r) => r.root), this.obs.group, this.sports?.group, this.items?.group]) {
+      g?.traverse((o) => { if (o.isMesh && !o.material.transparent) o.castShadow = true; });
+    }
+
     this.state = 'countdown';
     this.countT = 3.999;
     this.lastCount = 4;
@@ -171,7 +176,10 @@ export class Race {
       audio.wind(pace, cfg.ski ? Math.min(1, Math.abs(P.vx)) * pace : 0);
       if (cfg.cycle && !P.throttle) audio.freewheel(P.speed, dt);
     }
-    for (const r of this.racers) r.updateModel(this.track, dt);
+    // Soft blob shadows stand in for real ones once shadows are off on a slower iPad.
+    const blobs = !this.stage.shadows;
+    for (const r of this.racers) { r.updateModel(this.track, dt); r.bike.shadow.visible = blobs; }
+    for (const g of this.track.grassMeshes) g.visible = !blobs;
     this.exhaustSmoke(dt);
     audio.crowd(this.track.animateCrowds(this.clock, P.d));
     this.passBys();
@@ -558,6 +566,7 @@ export class Race {
       cam.position.x += (Math.random() - 0.5) * s; cam.position.y += (Math.random() - 0.5) * s;
     }
     cam.lookAt(this.lookAt);
+    this.stage.follow(P.root.position, dt);
     cam.rotateZ(-clamp(this.track.curvAt(P.d + 15) * P.speed * 0.25, -0.1, 0.1));
     const fov = 62 + P.speed * 0.22 + (P.boostT > 0 ? 8 : 0);
     if (Math.abs(cam.fov - fov) > 0.05) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 4 || 1); cam.updateProjectionMatrix(); }

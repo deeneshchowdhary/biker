@@ -36,3 +36,18 @@ export function lowerBound(arr, d) {
   while (lo < hi) { const mid = (lo + hi) >> 1; if (arr[mid].d < d) lo = mid + 1; else hi = mid; }
   return lo;
 }
+
+// Smooth 2D value noise in 0..1, for rolling hills and colour patches.
+function hash2(x, z) {
+  let h = Math.imul(x, 374761393) + Math.imul(z, 668265263);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+export function noise2(x, z) {
+  const xi = Math.floor(x), zi = Math.floor(z), xf = x - xi, zf = z - zi;
+  const u = xf * xf * (3 - 2 * xf), v = zf * zf * (3 - 2 * zf);
+  const a = hash2(xi, zi), b = hash2(xi + 1, zi), c = hash2(xi, zi + 1), d = hash2(xi + 1, zi + 1);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+// Rolling hills, 0..1, from world x and z in metres.
+export const hills = (x, z) => noise2(x / 80, z / 80) * 0.7 + noise2(x / 26 + 31, z / 26 + 17) * 0.3;

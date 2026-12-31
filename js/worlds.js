@@ -8,7 +8,7 @@ const CANDY_ROCK = [0xff9fd0, 0xf7b2e0, 0xd9a6ff, 0xffb8c9];
 // What every ski run shares: white piste, orange nets, pine forest and chairlifts.
 const PISTE = {
   ground: [0xe3eefa, 0xd8e6f5], road: [0xffffff, 0xf3f9ff], rumble: [0xffffff, 0x3a86ff], line: 0xd3e4f5,
-  bank: 5, farOut: 300, puddle: { color: 0xa9dcff, effect: 'slip' },
+  bank: 5, farOut: 300, puddle: { color: 0xa9dcff, effect: 'slip' }, softRoad: true, snowy: true,
 };
 const SKI_PROPS = [
   { m: 'crowd', aligned: true, every: 130, off: [12, 12], chance: 0.6 },
@@ -23,7 +23,7 @@ const SKI_PROPS = [
 // What every kayak river shares: the road is water, with sandy edges, wave ramps for rapids and whirlpools.
 const RIVER = {
   road: [0x2e9be0, 0x2b93d8], rumble: [0xf0dca0, 0xe2cc8c], line: 0x6cc8ff,
-  hills: 0, straights: 0.25, modes: ['kayak'], alwaysOpen: true,
+  hills: 0, straights: 0.25, modes: ['kayak'], alwaysOpen: true, waterRoad: true,
   ramp: [0xa8e4ff, 0xffffff, 0xffffff], puddle: { color: 0x1c6db5, effect: 'slip', ring: 0xe6f7ff },
 };
 const BANK_FANS = [
@@ -34,6 +34,7 @@ const BANK_FANS = [
 export const WORLDS = [
   {
     id: 'farm', name: 'Farm Country', icon: '🚜', card: '#6fcf4a',
+    grass: 0x6fcf4a, hillsFar: 12,
     sky: 0x9bdcff, fogNear: 70, fogFar: 330,
     ground: [0x74c94f, 0x67bb44], road: [0x707078, 0x6a6a72], rumble: [0xffffff, 0xe5413b], line: 0xffffff,
     bank: -5, curve: 0.009, hills: 9, rampChance: 0.1,
@@ -53,6 +54,7 @@ export const WORLDS = [
   },
   {
     id: 'candy', name: 'Candy Canyon', icon: '🍭', card: '#ff7fc4',
+    hillsFar: 8,
     sky: 0xffd6f0, fogNear: 60, fogFar: 300,
     ground: [0xffa6d6, 0xff94cc], road: [0x7b4a36, 0x734531], rumble: [0xffffff, 0xff4fa3], line: 0xfff0a8,
     bank: 9, curve: 0.016, hills: 6, rampChance: 0.1,
@@ -72,6 +74,7 @@ export const WORLDS = [
   },
   {
     id: 'dino', name: 'Dino Valley', icon: '🦕', card: '#3fae6a',
+    grass: 0x5aa84a, hillsFar: 14,
     sky: 0xb8ecff, fogNear: 60, fogFar: 320,
     ground: [0x58a84a, 0x4f9c42], road: [0x9c7b55, 0x957450], rumble: [0xf2e3c6, 0x8b5a2b], line: 0xf2e3c6,
     bank: -7, curve: 0.011, hills: 14, rampChance: 0.16,
@@ -90,7 +93,8 @@ export const WORLDS = [
     music: { bpm: 112, root: 57, scale: 'minorPent', lead: 'triangle' },
   },
   {
-    id: 'snow', name: 'Snowy Peaks', icon: '⛄', card: '#6cb8ff',
+    id: 'snow', name: 'Snowy Peaks', icon: '⛄', card: '#6cb8ff', snowy: true,
+    hillsFar: 14,
     sky: 0xd8eeff, fog: 0xe8f4ff, fogNear: 50, fogFar: 280,
     ground: [0xf7fbff, 0xe9f1fa], road: [0x7f8b99, 0x798593], rumble: [0xffffff, 0x3a86ff], line: 0xffffff,
     bank: -6, curve: 0.01, hills: 12, rampChance: 0.1,
@@ -109,6 +113,7 @@ export const WORLDS = [
   },
   {
     id: 'neon', name: 'Neon City', icon: '🌃', card: '#7b4dff',
+    hillsFar: 0,
     sky: 0x1d1347, fog: 0x241a55, fogNear: 50, fogFar: 300,
     ground: [0x2b2f4a, 0x262a42], road: [0x3a3a52, 0x34344c], rumble: [0xff2bd6, 0x22e4ff], line: 0xffe14d,
     bank: 0, curve: 0.012, hills: 8, rampChance: 0.22,
@@ -126,6 +131,7 @@ export const WORLDS = [
   },
   {
     id: 'river', name: 'River Hills', icon: '🏞️', card: '#3aa0e0',
+    grass: 0x6cc25a, hillsFar: 16,
     sky: 0xa9dcff, fogNear: 70, fogFar: 340,
     ground: [0x6cc25a, 0x5fb34e], road: [0x6d6d76, 0x67676f], rumble: [0xffffff, 0x2f7cf6], line: 0xffffff,
     bank: -10, curve: 0.011, hills: 18, rampChance: 0.1,
@@ -148,6 +154,7 @@ export const WORLDS = [
   {
     // A sunset endurance circuit, inspired by the great 24-hour races.
     id: 'circuit', name: 'Sunset Circuit', icon: '🏟️', card: '#ff8a4c',
+    grass: 0x5aa84a, hillsFar: 5,
     sky: 0xffb27a, fog: 0xffc59a, fogNear: 70, fogFar: 340,
     ground: [0x5aa84a, 0x54a045], road: [0x55555e, 0x51515a], rumble: [0xffffff, 0xe5413b], line: 0xffffff,
     bank: 0, curve: 0.014, hills: 3, rampChance: 0.05, straights: 0.45, straightLen: 2,
@@ -172,6 +179,7 @@ export const WORLDS = [
   {
     // The night stint of a 24-hour endurance race: long straights, chicanes, floodlights and headlights.
     id: 'night', name: 'Midnight Circuit', icon: '🌙', card: '#1b2250',
+    grass: 0x2f5a2f, hillsFar: 4,
     sky: 0x0b1030, fog: 0x141a40, fogNear: 50, fogFar: 300, night: true, light: 0.6,
     ground: [0x2f5a2f, 0x2a522a], road: [0x3c3c46, 0x383842], rumble: [0xffffff, 0xe5413b], line: 0xffffff,
     bank: 0, curve: 0.016, hills: 4, rampChance: 0.05, straights: 0.5, straightLen: 3,
@@ -197,6 +205,7 @@ export const WORLDS = [
     // A long, scenic seaside road: cliffs and beaches on one side, hills and mountains on the other,
     // with sailboats, a lighthouse, hot-air balloons and a far view across the water.
     id: 'coast', name: 'Sunny Coast', icon: '🏖️', card: '#29b6e8', alwaysOpen: true,
+    grass: 0x7ccf5a, hillsFar: 14,
     sky: 0x8fd8ff, fog: 0xc4ecff, fogNear: 140, fogFar: 600,
     ground: [0x7ccf5a, 0x72c452], road: [0x6f6f78, 0x69696f], rumble: [0xffffff, 0x1fa2e0], line: 0xffffff,
     bank: 12, curve: 0.008, hills: 14, rampChance: 0.1, lengthScale: 1.4, farOut: 420,
@@ -226,6 +235,7 @@ export const WORLDS = [
   {
     // Pedal Tour's home: a mountain stage past lavender, sunflowers, villages and a castle.
     id: 'tour', name: 'Tour Mountains', icon: '⛰️', card: '#a583ea', modes: ['cycle'], alwaysOpen: true,
+    grass: 0x8fcf5a, hillsFar: 18,
     sky: 0x8fd0ff, fog: 0xcfeaff, fogNear: 110, fogFar: 480,
     ground: [0x8fcf5a, 0x84c452], road: [0x73737c, 0x6d6d76], rumble: [0xffffff, 0xffc61a], line: 0xffffff,
     bank: -6, curve: 0.013, hills: 30, rampChance: 0.03, farOut: 360,
@@ -250,6 +260,7 @@ export const WORLDS = [
   },
   {
     id: 'slopes', name: 'Sunny Slopes', icon: '⛷️', card: '#6cb8ff', modes: ['ski'], alwaysOpen: true,
+    hillsFar: 18,
     sky: 0x8fd0ff, fog: 0xdff1ff, fogNear: 90, fogFar: 400,
     ...PISTE, drop: 0.13, curve: 0.011, hills: 4, rampChance: 0.16,
     props: [...SKI_PROPS, { m: 'snowmanProp', every: 80, off: [11, 26], scale: [0.9, 1.3] }, { m: 'cloud', every: 80, off: [60, 260], y: [50, 85], scale: [1, 2.2] }],
@@ -258,6 +269,7 @@ export const WORLDS = [
   },
   {
     id: 'twilight', name: 'Twilight Run', icon: '🌠', card: '#5b4bb5', modes: ['ski'], alwaysOpen: true,
+    hillsFar: 16,
     sky: 0x4a3f8f, fog: 0x8a78c4, fogNear: 60, fogFar: 340, light: 0.85,
     ...PISTE, ground: [0xb9b6ea, 0xaeaae2], road: [0xd9d6ff, 0xcfcbfa], rumble: [0xffffff, 0xff8a3c], drop: 0.15, curve: 0.014, hills: 5, rampChance: 0.18,
     hemiSky: 0xcfc4ff, sunColor: 0xffb7a0,
@@ -267,6 +279,7 @@ export const WORLDS = [
   },
   {
     id: 'giant', name: 'Giant Mountain', icon: '🏔️', card: '#2f7cf6', modes: ['ski'], alwaysOpen: true,
+    hillsFar: 26,
     sky: 0x5fb0f5, fog: 0xcde8ff, fogNear: 90, fogFar: 420,
     ...PISTE, rumble: [0xffffff, 0x1d1d2b], drop: 0.2, curve: 0.016, hills: 7, rampChance: 0.26,
     props: [...SKI_PROPS, { m: 'ice', every: 30, off: [11, 34], scale: [0.7, 1.8] }, { m: 'rock', every: 35, off: [12, 40], scale: [0.8, 2] }],
@@ -276,6 +289,7 @@ export const WORLDS = [
   {
     // Kayak Race's gentle first river: meadows, cabins, reeds and lots of ducks.
     id: 'creek', name: 'Duck Creek', icon: '🦆', card: '#4cb8e8',
+    grass: 0x6cc25a, hillsFar: 10,
     sky: 0x9fdcff, fog: 0xcdeeff, fogNear: 100, fogFar: 420,
     ...RIVER, ground: [0x6cc25a, 0x62b651], bank: 4, curve: 0.011, drop: 0.02, rampChance: 0.07, farOut: 300,
     props: [
@@ -296,6 +310,7 @@ export const WORLDS = [
   {
     // A warm jungle river with waterfalls, ferns and crocodiles that swim across.
     id: 'jungle', name: 'Jungle River', icon: '🐊', card: '#2fae6a',
+    grass: 0x3fa64a, hillsFar: 14,
     sky: 0xa6e6ff, fog: 0xc6f0dc, fogNear: 80, fogFar: 380,
     ...RIVER, road: [0x26a3b8, 0x239aae], ground: [0x3fa64a, 0x379a42], bank: 7, curve: 0.014, drop: 0.03, rampChance: 0.12, farOut: 260,
     props: [
@@ -314,6 +329,7 @@ export const WORLDS = [
   {
     // Fast white water between tall red rock walls, with the most rapids.
     id: 'canyon', name: 'Canyon Rapids', icon: '🏜️', card: '#e0783c',
+    hillsFar: 6,
     sky: 0x7fc4ff, fog: 0xffd9b0, fogNear: 90, fogFar: 400,
     ...RIVER, road: [0x2f8fd6, 0x2b86cc], rumble: [0xb9a58c, 0xa8937a], ground: [0xd9925a, 0xcf8850],
     bank: 14, curve: 0.016, drop: 0.05, rampChance: 0.22, farOut: 240, groundPlane: 0xc97f48,

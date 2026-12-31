@@ -1,6 +1,7 @@
 // Renderer, camera, lights, sky, fog, confetti and the garage showroom.
 import * as THREE from 'three';
 import { buildRide, MAT, mesh, P, cyl } from './models.js';
+import { SUN_DIR, skyDome, skyColors, skyReflection, animateWater, MAT_WATER } from './look.js';
 
 const CONFETTI = [0xff4f8b, 0xffd23f, 0x3bceac, 0x5e60ce, 0xff8c42, 0x4fc3f7];
 
@@ -135,12 +136,26 @@ export class Stage {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: (window.devicePixelRatio || 1) < 2, powerPreference: 'high-performance' });
     this.pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
     this.renderer.setPixelRatio(this.pixelRatio);
+    // Gentle filmic colour: bright highlights roll off instead of burning out, colours keep their hue.
+    this.renderer.toneMapping = THREE.NeutralToneMapping;
+    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(64, 1, 0.3, 400);
-    this.hemi = new THREE.HemisphereLight(0xffffff, 0x88aa66, 1.7);
-    this.sun = new THREE.DirectionalLight(0xffffff, 1.7);
-    this.sun.position.set(-40, 80, 30);
-    this.scene.add(this.hemi, this.sun);
+    this.hemi = new THREE.HemisphereLight(0xffffff, 0x88aa66, 1.5);
+    this.sun = new THREE.DirectionalLight(0xffffff, 2.1);
+    // Real shadows in a box around the player; the box follows them (see follow()).
+    this.shadows = true;
+    this.sun.castShadow = true;
+    this.sun.shadow.mapSize.set(1024, 1024);
+    Object.assign(this.sun.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 220 });
+    this.sun.shadow.bias = -0.0006;
+    this.sun.shadow.normalBias = 0.04;
+    this.scene.add(this.hemi, this.sun, this.sun.target);
+    this.sky = skyDome();
+    this.scene.add(this.sky);
+    this.clock = 0;
     this.ground = new THREE.Mesh(new THREE.PlaneGeometry(2000, 2000), new THREE.MeshLambertMaterial({ color: 0x67bb44 }));
     this.ground.rotation.x = -Math.PI / 2;
     this.scene.add(this.ground);
@@ -158,14 +173,19 @@ export class Stage {
   }
 
   setWorld(w) {
-    this.scene.background = new THREE.Color(w.sky);
+    this.scene.background = new THREE.Color(w.fog ?? w.sky);
+    const c = skyColors(w), u = this.sky.material.uniforms;
+    u.top.value.copy(c.top); u.horizon.value.copy(c.horizon); u.sunColor.value.copy(c.sun); u.stars.value = c.stars;
+    MAT_WATER.envMap?.dispose();
+    MAT_WATER.envMap = skyReflection(c);
+    MAT_WATER.needsUpdate = true;
     this.scene.fog = new THREE.Fog(w.fog ?? w.sky, w.fogNear, w.fogFar);
     this.camera.far = w.fogFar + 40;
     this.camera.updateProjectionMatrix();
     this.ground.material.color.set(w.groundPlane ?? w.ground[1]);
     this.hemi.color.set(w.hemiSky ?? 0xffffff);
-    this.hemi.intensity = 1.7 * (w.light ?? 1);
-    this.sun.intensity = 1.7 * (w.light ?? 1);
+    this.hemi.intensity = 1.5 * (w.light ?? 1);
+    this.sun.intensity = 2.1 * (w.light ?? 1);
     this.sun.color.set(w.sunColor ?? 0xffffff);
     this.hemi.groundColor.set(w.ground[0]);
   }
@@ -180,7 +200,24 @@ export class Stage {
     this.camera.updateProjectionMatrix();
   }
 
-  // Lower the resolution if the frame rate keeps dropping (older iPads).
+  // Keep the shadow box and sky centred on the player.
+  follow(p, dt = 0) {
+    this.clock += dt;
+    animateWater(this.clock);
+    this.sky.position.copy(this.camera.position);
+    // Move the light in whole shadow-map texels so shadow edges don't shimmer.
+    const step = 68 / 1024;
+    const x = Math.round(p.x / step) * step, z = Math.round(p.z / step) * step;
+    this.sun.target.position.set(x, p.y, z);
+    this.sun.position.set(x + SUN_DIR.x * 110, p.y + SUN_DIR.y * 110, z + SUN_DIR.z * 110);
+  }
+
+  setShadows(on) {
+    this.shadows = on;
+    this.sun.castShadow = on;
+  }
+
+  // On older iPads: first turn off shadows and grass, then lower the resolution if it's still slow.
   adapt(dt) {
     this.frames++;
     this.frameTime += dt;
@@ -188,7 +225,10 @@ export class Stage {
     const fps = this.frames / this.frameTime;
     this.frames = 0; this.frameTime = 0;
     this.slowWindows = fps < 45 ? this.slowWindows + 1 : 0;
-    if (this.slowWindows >= 2 && this.pixelRatio > 1) {
+    if (this.slowWindows >= 2 && this.shadows) {
+      this.setShadows(false);
+      this.slowWindows = 0;
+    } else if (this.slowWindows >= 2 && this.pixelRatio > 1) {
       this.pixelRatio = Math.max(1, this.pixelRatio - 0.25);
       this.renderer.setPixelRatio(this.pixelRatio);
       this.slowWindows = 0;

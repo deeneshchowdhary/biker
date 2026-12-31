@@ -2,14 +2,35 @@
 // Positions are described as distance along the road (d) and sideways offset.
 // Geometry is split into chunks so the GPU skips chunks that are off screen.
 import * as THREE from 'three';
-import { MAT, MAT_GLOW, PROPS, checkerTexture } from './models.js';
-import { ROAD_W as W, mulberry32, lowerBound } from './util.js';
+import { MAT_GLOW, PROPS, checkerTexture } from './models.js';
+import { MAT_GROUND, MAT_SNOW, MAT_ROAD, MAT_WATER, MAT_SOFT } from './look.js';
+import { ROAD_W as W, mulberry32, lowerBound, noise2, hills } from './util.js';
 
 export const SEG = 6;
 const BACK = 60; // road that exists behind the start line
 const CHUNK_SEGS = 64;
 const PROP_CHUNK = 400;
 const HALF_PI = Math.PI / 2;
+// Living things and stones get a little colour variety, so no two trees look quite alike.
+const NATURAL = new Set(['tree', 'pine', 'bush', 'palm', 'fern', 'rock', 'reeds', 'hayroll', 'sunflowers', 'flowers', 'lavender', 'cow']);
+// Things too high or too small to need a shadow.
+const NO_SHADOW = new Set(['cloud', 'balloon', 'mountain', 'volcano', 'grass']);
+
+// Smooth shading for the ground: every corner shared by several triangles gets their average normal.
+function smoothNormals(g) {
+  g.computeVertexNormals();
+  const p = g.attributes.position.array, n = g.attributes.normal.array, shared = new Map();
+  for (let i = 0; i < p.length; i += 3) {
+    const k = `${Math.round(p[i] * 20)},${Math.round(p[i + 1] * 20)},${Math.round(p[i + 2] * 20)}`;
+    let e = shared.get(k);
+    if (!e) shared.set(k, (e = [0, 0, 0]));
+    e[0] += n[i]; e[1] += n[i + 1]; e[2] += n[i + 2]; e.push(i);
+  }
+  for (const e of shared.values()) {
+    const l = Math.hypot(e[0], e[1], e[2]) || 1;
+    for (let j = 3; j < e.length; j++) { const i = e[j]; n[i] = e[0] / l; n[i + 1] = e[1] / l; n[i + 2] = e[2] / l; }
+  }
+}
 
 // How high the ground beside the road sits, relative to the road, at a given offset.
 export function bankHeight(off, bank) {
@@ -84,19 +105,31 @@ export class Track {
     if (this.world.sea) this.seaY = this.groundY + 0.4;
   }
 
+  // Extra height of the rolling hills at a metres out on one side: none near the road, fading out at the far edge.
+  hillAmp(a, side) {
+    const w = this.world, H = w.hillsFar ?? 9;
+    if (!H || (w.sea && side === w.sea.side)) return 0;
+    const start = w.river && side === w.river.side ? w.river.to + 8 : 28, end = w.farOut ?? 140;
+    if (a <= start) return 0;
+    const t = Math.min(1, (a - start) / 40), f = Math.min(1, Math.max(0, (end - a) / (end * 0.25)));
+    return H * t * t * (3 - 2 * t) * f;
+  }
+
   // Ground height beside the road, relative to the road, at lateral offset off on one side.
-  groundAt(off, side, d, z = 0) {
+  // x and z are the world position, for the rolling hills.
+  groundAt(off, side, d, z = 0, x = 0) {
     const w = this.world, sea = w.sea, a = Math.abs(off);
     if (sea && side === sea.side) {
       if (a <= W + 3) return 0;
       if (a <= sea.shore) return (-0.6 * (a - (W + 3))) / (sea.shore - (W + 3));
       return this.seaY - this.heightAt(d);
     }
-    if (w.farOut && a > 60) {
-      const t = Math.min(1, (a - 60) / (w.farOut - 60));
-      return bankHeight(60, w.bank) * (1 - t) + (this.groundY + this.drop * z - this.heightAt(d)) * t;
+    let y = bankHeight(off, w.bank);
+    if (a > 60) {
+      const t = Math.min(1, (a - 60) / ((w.farOut ?? 140) - 60));
+      y = bankHeight(60, w.bank) * (1 - t) + (this.groundY + this.drop * z - this.heightAt(d)) * t;
     }
-    return bankHeight(off, w.bank);
+    return y + this.hillAmp(a, side) * hills(x, z);
   }
 
   // Where the cliff or beach meets the water: further out where the road is high up.
@@ -136,84 +169,96 @@ export class Track {
   gradeAt(d) { return (this.heightAt(d + 4) - this.heightAt(d - 4)) / 8; }
 
   buildRoad() {
-    const w = this.world, bank = w.bank, sea = w.sea;
+    const w = this.world, bank = w.bank, sea = w.sea, waterRoad = !!w.waterRoad, end = w.farOut ?? 140;
+    // Ski pistes are snow, so they take the soft ground texture rather than asphalt.
+    const roadMesh = (B) => (waterRoad ? B.water : w.softRoad ? B.ground : B.road);
     // On the inside of a tight bend, pull far ground in so it can't fold over itself.
     const pullIn = (i, off) => {
       const k = this.curv[i];
       return off * k > 0 && Math.abs(off) > 0.85 / Math.abs(k) ? Math.sign(off) * (0.85 / Math.abs(k)) : off;
     };
-    const far = (i, off) => this.groundY + this.drop * (this.pz[i] + Math.sin(this.hd[i]) * pullIn(i, off)) - this.py[i];
+    const { px, py, pz, hd } = this;
+    // Ground height beside the road (before hills): the bank, then sloping out to the far ground.
+    const baseY = (i, off) => {
+      const a = Math.abs(off);
+      if (a <= 60) return bankHeight(off, bank);
+      const t = Math.min(1, (a - 60) / (end - 60));
+      return bankHeight(60, bank) * (1 - t) + (this.groundY + this.drop * (pz[i] + Math.sin(hd[i]) * pullIn(i, off)) - py[i]) * t;
+    };
+    const steps = (a, b, n) => Array.from({ length: n }, (_, k) => [a + ((b - a) * k) / n, a + ((b - a) * (k + 1)) / n]);
     // One side of the road, from the kerb outwards: [inner, outer, kind, innerY?, outerY?].
     const side = (s) => {
       const r = w.river;
-      let out = [[W, W + 0.7, 'r'], [W + 0.7, W + 3, 'g']];
+      const out = [[W, W + 0.7, 'r'], [W + 0.7, W + 3, 'g']];
       if (r && r.side === s) {
         const wy = this.riverY;
         out.push([W + 3, r.from - 1.5, 'g'], [r.from - 1.5, r.from, 'sand', undefined, wy], [r.from, r.to, 'water', wy, wy],
-          [r.to, r.to + 1.5, 'sand', wy, undefined], [r.to + 1.5, 60, 'g']);
-      } else out.push([W + 3, 26, 'g'], [26, 60, 'g']);
-      out.push([60, w.farOut ?? 140, 'far']);
+          [r.to, r.to + 1.5, 'sand', wy, undefined], ...steps(r.to + 1.5, 60, 4).map(([a, b]) => [a, b, 'g']));
+      } else out.push([W + 3, 26, 'g'], [26, 36, 'g'], [36, 48, 'g'], [48, 60, 'g']);
+      out.push(...steps(60, end, Math.max(3, Math.round((end - 60) / 30))).map(([a, b]) => [a, b, 'g']));
       // Mirror to the left (negative offsets), keeping each band's low-to-high order.
       return s > 0 ? out : out.map(([a, b, k, ya, yb]) => [-b, -a, k, yb, ya]);
     };
     // A sea side is built separately below, because its cliff edge moves with the road's height.
     const bands = [...(sea?.side === -1 ? [] : side(-1).reverse()), [-W, W, 'road'], ...(sea?.side === 1 ? [] : side(1))];
     const col = new THREE.Color();
-    const { px, py, pz, hd } = this;
     for (let c0 = 0; c0 < this.n - 1; c0 += CHUNK_SEGS) {
       const c1 = Math.min(this.n - 1, c0 + CHUNK_SEGS);
-      const maxQuads = (c1 - c0) * (bands.length + 2 + (sea ? 6 : 0));
-      const pos = new Float32Array(maxQuads * 18), cols = new Float32Array(maxQuads * 18);
-      let v = 0;
-      const vert = (i, off, y, c) => {
-        off = pullIn(i, off);
-        pos[v] = px[i] + Math.cos(hd[i]) * off; pos[v + 1] = py[i] + y; pos[v + 2] = pz[i] + Math.sin(hd[i]) * off;
-        cols[v] = c.r; cols[v + 1] = c.g; cols[v + 2] = c.b;
-        v += 3;
+      // Ground, road and water are separate meshes, each with its own texture.
+      const snowy = !!w.snowy;
+      const B = { ground: { pos: [], col: [], uv: [], gain: snowy ? 1.1 : 1.18, vary: snowy ? 0.08 : 0.24, hue: snowy ? 0 : 0.14 }, road: { pos: [], col: [], uv: [], gain: 1.2, vary: 0.06, hue: 0 }, water: { pos: [], col: [], uv: [], gain: 1, vary: 0.08, hue: 0 } };
+      const vert = (b, i, off, y, c, hill) => {
+        const amp = hill ? this.hillAmp(Math.abs(off), Math.sign(off) || 1) : 0;
+        const po = pullIn(i, off), x = px[i] + Math.cos(hd[i]) * po, z = pz[i] + Math.sin(hd[i]) * po;
+        b.pos.push(x, py[i] + y + (amp ? amp * hills(x, z) : 0), z);
+        // Gentle patches of lighter and darker colour, instead of stripes.
+        const m = b.gain * (1 - b.vary / 2 + b.vary * (noise2(x / 23, z / 23) * 0.65 + noise2(x / 5 + 7, z / 5) * 0.35));
+        // Larger drier (yellower) and lusher (bluer) patches across the ground.
+        const dry = b.hue * (noise2(x / 70 + 50, z / 70) - 0.5) * 2;
+        b.col.push(c.r * m * (1 + dry), c.g * m * (1 + dry * 0.35), c.b * m * (1 - dry));
+        b.uv.push(off, (i - c0) * SEG); // metres; each texture's repeat sets its scale
       };
-      const quadV = (i, o0a, o1a, o0b, o1b, y0a, y1a, y0b, y1b, hex) => {
+      const quadV = (b, i, o0a, o1a, o0b, o1b, y0a, y1a, y0b, y1b, hex, hill = false) => {
         col.set(hex);
-        vert(i, o0a, y0a, col); vert(i, o1a, y1a, col); vert(i + 1, o1b, y1b, col);
-        vert(i, o0a, y0a, col); vert(i + 1, o1b, y1b, col); vert(i + 1, o0b, y0b, col);
+        vert(b, i, o0a, y0a, col, hill); vert(b, i, o1a, y1a, col, hill); vert(b, i + 1, o1b, y1b, col, hill);
+        vert(b, i, o0a, y0a, col, hill); vert(b, i + 1, o1b, y1b, col, hill); vert(b, i + 1, o0b, y0b, col, hill);
       };
-      const quad = (i, o0, o1, y0a, y1a, y0b, y1b, hex) => quadV(i, o0, o1, o0, o1, y0a, y1a, y0b, y1b, hex);
       // One band on the sea side, from inner to outer offset, kept low-to-high so it faces up.
-      const seaBand = (i, inA, outA, inB, outB, yiA, yoA, yiB, yoB, hex) => {
-        if (sea.side > 0) quadV(i, inA, outA, inB, outB, yiA, yoA, yiB, yoB, hex);
-        else quadV(i, -outA, -inA, -outB, -inB, yoA, yiA, yoB, yiB, hex);
+      const seaBand = (b, i, inA, outA, inB, outB, yiA, yoA, yiB, yoB, hex) => {
+        if (sea.side > 0) quadV(b, i, inA, outA, inB, outB, yiA, yoA, yiB, yoB, hex);
+        else quadV(b, i, -outA, -inA, -outB, -inB, yoA, yiA, yoB, yiB, hex);
       };
       for (let i = c0; i < c1; i++) {
-        const alt = Math.floor(i / 3) % 2;
         for (const [o0, o1, kind, ya, yb] of bands) {
-          const hex = kind === 'road' ? w.road[alt] : kind === 'r' ? w.rumble[i % 2]
-            : kind === 'water' ? w.river.color[alt] : kind === 'sand' ? w.river.sand : w.ground[alt];
-          if (kind === 'far') {
-            const inner = o0 < 0 ? o1 : o0;
-            const yi = bankHeight(inner, bank);
-            const fa = far(i, o0 < 0 ? o0 : o1), fb = far(i + 1, o0 < 0 ? o0 : o1);
-            const [y0a, y1a, y0b, y1b] = o0 < 0 ? [fa, yi, fb, yi] : [yi, fa, yi, fb];
-            quad(i, o0, o1, y0a, y1a, y0b, y1b, w.ground[1]);
-          } else {
-            const y0 = ya ?? bankHeight(o0, bank), y1 = yb ?? bankHeight(o1, bank);
-            quad(i, o0, o1, y0, y1, y0, y1, hex);
-          }
+          let b = B.ground, hex = w.ground[0];
+          if (kind === 'road') { b = roadMesh(B); hex = w.road[0]; }
+          else if (kind === 'r') { b = waterRoad ? B.ground : B.road; hex = waterRoad ? w.rumble[0] : w.rumble[i % 2]; }
+          else if (kind === 'water') { b = B.water; hex = w.river.color[0]; }
+          else if (kind === 'sand') hex = w.river.sand;
+          quadV(b, i, o0, o1, o0, o1, ya ?? baseY(i, o0), yb ?? baseY(i, o1), ya ?? baseY(i + 1, o0), yb ?? baseY(i + 1, o1), hex, kind === 'g');
         }
         if (sea) {
           const sa = this.seaY - py[i], sb = this.seaY - py[i + 1], ca = this.cliffAt(i), cb = this.cliffAt(i + 1);
-          seaBand(i, W, W + 0.7, W, W + 0.7, 0, 0, 0, 0, w.rumble[i % 2]);
-          seaBand(i, W + 0.7, sea.shore, W + 0.7, sea.shore, 0, -0.6, 0, -0.6, w.ground[alt]);
-          seaBand(i, sea.shore, ca, sea.shore, cb, -0.6, sa, -0.6, sb, sea.sand);
-          seaBand(i, ca, ca + 1.6, cb, cb + 1.6, sa + 0.03, sa + 0.03, sb + 0.03, sb + 0.03, sea.foam);
-          seaBand(i, ca + 1.6, sea.far, cb + 1.6, sea.far, sa, sa, sb, sb, sea.color[alt]);
+          seaBand(B.road, i, W, W + 0.7, W, W + 0.7, 0, 0, 0, 0, w.rumble[i % 2]);
+          seaBand(B.ground, i, W + 0.7, sea.shore, W + 0.7, sea.shore, 0, -0.6, 0, -0.6, w.ground[0]);
+          seaBand(B.ground, i, sea.shore, ca, sea.shore, cb, -0.6, sa, -0.6, sb, sea.sand);
+          seaBand(B.ground, i, ca, ca + 1.6, cb, cb + 1.6, sa + 0.03, sa + 0.03, sb + 0.03, sb + 0.03, sea.foam);
+          seaBand(B.water, i, ca + 1.6, sea.far, cb + 1.6, sea.far, sa, sa, sb, sb, sea.color[0]);
         }
-        if (i % 3 === 0) for (const lane of [-W / 3, W / 3]) quad(i, lane - 0.12, lane + 0.12, 0.02, 0.02, 0.02, 0.02, w.line);
+        if (!waterRoad && i % 3 === 0) for (const lane of [-W / 3, W / 3]) quadV(roadMesh(B), i, lane - 0.12, lane + 0.12, lane - 0.12, lane + 0.12, 0.02, 0.02, 0.02, 0.02, w.line);
       }
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.BufferAttribute(pos.slice(0, v), 3));
-      g.setAttribute('color', new THREE.BufferAttribute(cols.slice(0, v), 3));
-      g.computeVertexNormals();
-      g.computeBoundingSphere();
-      this.group.add(new THREE.Mesh(g, MAT));
+      for (const [b, mat] of [[B.ground, snowy ? MAT_SNOW : MAT_GROUND], [B.road, MAT_ROAD], [B.water, MAT_WATER]]) {
+        if (!b.pos.length) continue;
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3));
+        g.setAttribute('color', new THREE.Float32BufferAttribute(b.col, 3));
+        g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
+        smoothNormals(g);
+        g.computeBoundingSphere();
+        const m = new THREE.Mesh(g, mat);
+        m.receiveShadow = true;
+        this.group.add(m);
+      }
     }
   }
 
@@ -221,6 +266,12 @@ export class Track {
     const w = this.world;
     const defs = w.props.map((def) => ({ ...def, geo: PROPS[def.m]() }));
     if (w.arch) defs.push({ m: 'arch', geo: PROPS.arch(), every: w.arch.every, center: true, tint: w.arch.tint });
+    // Tufts of grass along green roadsides, in a few shades of the world's grass colour.
+    if (w.grass) {
+      const c = new THREE.Color(w.grass);
+      defs.push({ m: 'grass', geo: PROPS.grass(), every: 1.5, off: [W + 1, 24], scale: [0.7, 1.4], tint: [0.85, 1, 1.15, 1.3].map((k) => c.clone().multiplyScalar(k).getHex()) });
+    }
+    this.grassMeshes = [];
     const end = this.length + 450;
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), sc = new THREE.Vector3();
     const up = new THREE.Vector3(0, 1, 0), right = new THREE.Vector3(1, 0, 0), q2 = new THREE.Quaternion(), col = new THREE.Color();
@@ -261,13 +312,15 @@ export class Track {
         chunks.get(k).push(it);
       }
       for (const list of chunks.values()) {
-        const im = new THREE.InstancedMesh(def.geo, def.glow ? MAT_GLOW : MAT, list.length);
+        const im = new THREE.InstancedMesh(def.geo, def.glow ? MAT_GLOW : MAT_SOFT, list.length);
+        im.castShadow = !NO_SHADOW.has(def.m);
+        if (def.m === 'grass') this.grassMeshes.push(im);
         const crowd = def.m.startsWith('crowd') ? { im, base: [], d: list.map((it) => it.d) } : null;
         list.forEach((it, i) => {
           const h = this.pointAt(it.d, it.off * it.side, pos);
           if (it.onRiver) pos.y += this.riverY;
           else if (it.onSea) pos.y = this.seaY;
-          else if (it.off) pos.y += this.groundAt(it.off, it.side, it.d, pos.z) - 0.05 + (it.y || 0);
+          else if (it.off) pos.y += this.groundAt(it.off, it.side, it.d, pos.z, pos.x) - 0.05 + (it.y || 0);
           const yaw = def.aligned || def.center ? -h + (it.side < 0 ? Math.PI : 0) : rng() * Math.PI * 2;
           // Long roadside pieces follow the slope; everything else stands upright.
           if (def.aligned && !def.upright) {
@@ -280,6 +333,7 @@ export class Track {
           im.setMatrixAt(i, m4.compose(pos, q, sc));
           if (crowd) { crowd.base.push(m4.clone()); this.crowdDs.push({ d: it.d }); }
           if (def.tint) im.setColorAt(i, col.set(def.tint[Math.floor(rng() * def.tint.length)]));
+          else if (NATURAL.has(def.m)) im.setColorAt(i, col.setScalar(0.8 + rng() * 0.2));
         });
         im.computeBoundingSphere();
         this.group.add(im);
